@@ -38,7 +38,7 @@ internal fun createAcademy(db: SQLiteDatabase) {
 
 internal fun removeAcademySchema(db:SQLiteDatabase) {
     db.execSQL("DROP VIEW IF EXISTS academy_vocab")
-    (academyTables + intelligenceTables).reversed().forEach { db.execSQL("DROP TABLE IF EXISTS "+it) }
+    (academyTables + intelligenceTables + focusedTables).reversed().forEach { db.execSQL("DROP TABLE IF EXISTS "+it) }
 }
 
 internal data class Evidence(val id:String,val skill:String,val activity:String,val content:String,

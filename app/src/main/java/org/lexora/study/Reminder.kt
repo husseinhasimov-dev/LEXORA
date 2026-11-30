@@ -56,7 +56,9 @@ fun StudyRepository.reminderSchedule(id:String):ReminderSchedule?{
     fun setting(key:String)=pref("$id.$key").ifEmpty{pref(key)}
     val days=(1..7).filter{Reminder.allowedDay(setting("days"),DayOfWeek.of(it))}.joinToString(",")
     val title=Reminder.names.getValue(id)
-    return ReminderSchedule(id,id,pref(id)=="true",setting("hour").toInt(),setting("minute").toInt(),days,title,"")
+    val defaultHour = when(id) { "morningPlan" -> 8; "eveningRecap" -> 20; else -> setting("hour").toInt() }
+    val defaultMin = when(id) { "eveningRecap" -> 30; else -> setting("minute").toInt() }
+    return ReminderSchedule(id,id,pref(id)=="true",defaultHour,defaultMin,days,title,"")
 }
 fun StudyRepository.reminderSchedules()=(Reminder.names.keys+db.rows("SELECT substr(k,8) FROM pref WHERE k LIKE 'notify.%'"){it.getString(0)})
     .mapNotNull(::reminderSchedule)
@@ -138,6 +140,7 @@ class Reminder(ctx:Context,params:WorkerParameters):Worker(ctx,params){
     }
     companion object{
         val names=linkedMapOf("daily" to "Daily Vocabulary Learning","due" to "FSRS Due Reviews",
+            "morningPlan" to "Morning Daily Plan","eveningRecap" to "Evening Study Recap",
             "weekly" to "Weekly Learning Goals","streakReminder" to "Streak Reminder",
             "custom" to "Custom Reminder","goalReminder" to "Daily Vocabulary Goal (legacy)")
         val keys=names.keys+setOf("hour","minute","days","notificationsMaster","quietStart","quietEnd")
@@ -287,6 +290,8 @@ class Reminder(ctx:Context,params:WorkerParameters):Worker(ctx,params){
         fun previewText(s:ReminderSchedule,state:ScreenState)=s.message.ifBlank{when(s.category){
             "daily","goalReminder"->"${state.goalCounts.today} of ${state.prefs["goal"]} words recalled today."
             "due"->"${minOf(state.stats.due,((state.prefs["reviewLimit"]?.toIntOrNull()?:100)-state.stats.todayReview).coerceAtLeast(0))} words are ready for your scheduled reviews."
+            "morningPlan"->"Your daily German study plan is ready: FSRS reviews, Today's Grammar, Reading, and vocabulary intake."
+            "eveningRecap"->"Quick evening recap: check completed tasks, review errors, or adjust tomorrow's plan."
             "weekly"->"This week: ${state.weekly.learningDays} daily goals met and ${state.weekly.scheduled} of ${state.prefs["weeklyReviewGoal"]} scheduled reviews completed."
             "streakReminder"->"A short study session can count toward today’s activity."
             else->"It’s time for your vocabulary reminder."
@@ -357,6 +362,8 @@ class Reminder(ctx:Context,params:WorkerParameters):Worker(ctx,params){
 fun StudyRepository.reminderNeeded(category:String,stats:Stats):Boolean=when(category){
     "daily","goalReminder"->learnedToday()<pref("goal").toInt()
     "due"->stats.due>0 && today("review")<pref("reviewLimit").toInt()
+    "morningPlan"->loadDailyPlan(day())?.let { !it.isRest } ?: true
+    "eveningRecap"->loadDailyPlan(day())?.let { !it.isRest } ?: true
     "weekly"->weeklyGoals().let { it.learningDays<LocalDate.parse(day()).dayOfWeek.value || it.scheduled<pref("weeklyReviewGoal").toInt() }
     "streakReminder"->stats.streak>0 && stats.todayNew+stats.todayReview==0
     else->true
@@ -364,6 +371,12 @@ fun StudyRepository.reminderNeeded(category:String,stats:Stats):Boolean=when(cat
 fun StudyRepository.reminderText(s:ReminderSchedule,stats:Stats)=s.message.ifBlank{when(s.category){
     "due"->"${minOf(stats.due,(pref("reviewLimit").toInt()-today("review")).coerceAtLeast(0))} words are ready for your scheduled reviews."
     "daily","goalReminder"->"${learnedToday()} of ${pref("goal")} words recalled today."
+    "morningPlan"->loadDailyPlan(day())?.let { p ->
+        "Today (${p.availableMinutes}m): Grammar ${p.grammarTitle} · ${p.newVocabTarget} new words + ${stats.due} due · Reading (${p.readingLevel})."
+    } ?: "Open LEXORA to start today's German study plan."
+    "eveningRecap"->loadDailyPlan(day())?.let { p ->
+        "${p.completedRequiredCount}/${p.requiredTasks.size} planned tasks done today · ${stats.due} FSRS due."
+    } ?: "Review today's learning log and prepare tomorrow's plan."
     "weekly"->weeklyGoals().let{"This week: ${it.learningDays} daily goals met and ${it.scheduled} of ${pref("weeklyReviewGoal")} scheduled reviews completed."}
     "streakReminder"->"A short study session can count toward today’s activity."
     else->"It’s time for your vocabulary reminder."

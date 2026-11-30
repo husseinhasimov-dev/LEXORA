@@ -9,14 +9,15 @@ internal val readingTopics=listOf("Everyday life","University and education","Sc
 internal val compositions=listOf("Mostly known","A few unfamiliar","Balanced","Mostly unfamiliar","Previously missed","Weak FSRS","Due for review","Unseen","Academic","Personal targets","Custom mix")
 internal val lengthBands=linkedMapOf("Any" to 0..10000,"Short" to 150..250,"Medium" to 350..550,"Long" to 700..1000,"Extra long" to 1200..1800)
 internal val germanToken=Regex("[\\p{L}]+(?:[-’'][\\p{L}]+)*")
-internal data class AcademyQuestion(val type:String,val text:String,val key:String,val distractors:List<String>,val why:String) {
+internal data class AcademyQuestion(val type:String,val text:String,val key:String,val distractors:List<String>,val why:String,val alternatives:List<String> = emptyList()) {
     fun accepts(value:String):Boolean {
-        fun norm(s:String)=java.text.Normalizer.normalize(s.trim().trimEnd('.','?','!').replace(Regex("\\s+")," "),java.text.Normalizer.Form.NFC)
-        return norm(value).equals(norm(key),ignoreCase=true)
+        fun norm(s:String)=java.text.Normalizer.normalize(s.trim().trim('„','“','”','"','\'','’').trimEnd('.','?','!').replace(Regex("\\s+")," "),java.text.Normalizer.Form.NFC)
+        val n=norm(value)
+        return n.equals(norm(key),ignoreCase=true) || alternatives.any{n.equals(norm(it),ignoreCase=true)}
     }
 }
 internal data class Reading(val id:String,val title:String,val level:String,val topic:String,val text:String,val questions:List<AcademyQuestion>,
-    val forms:Map<String,String>,val grammar:String="",val quote:String="",val version:Int=1) {
+    val forms:Map<String,String>,val grammar:String="",val quote:String="",val version:Int=1,val sourceLabel:String="LEXORA offline library",val isUserImported:Boolean=false) {
     val paragraphs=text.split(Regex("\n\\s*\n"))
     val tokens=germanToken.findAll(text).map{it.value}.toList()
     val academic get()=topic in setOf(readingTopics[1],readingTopics[2],readingTopics[3],readingTopics[10],readingTopics[11])
@@ -25,7 +26,7 @@ internal interface ReadingProvider { fun passages(context:Context):List<Reading>
 internal object OfflineReadings:ReadingProvider {
     override fun passages(context:Context):List<Reading> {
         val entries=JSONArray()
-        for(file in listOf("academy-readings.json","academy-readings-extended.json")){
+        for(file in listOf("academy-readings.json","academy-readings-extended.json","academy-readings-focused.json")){
             val batch=JSONArray(context.assets.open(file).bufferedReader().use{it.readText()})
             for(i in 0 until batch.length())entries.put(batch.getJSONObject(i))
         }
