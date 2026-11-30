@@ -41,12 +41,12 @@ class V61PersistenceAndMigrationTest {
         repo.db.saveCard(w.id, card)
         repo.record(Evidence("v6-ev", "Grammar", "Practice", "pronouns", "A1", 1, 1, grammar = "pronouns"), "v6-rk", 12, "V6 credit")
 
-        // Simulate a V6 database right before V6.1 upgrade
-        intelligenceTables.reversed().forEach { repo.db.execSQL("DROP TABLE IF EXISTS $it") }
+        // Simulate a V6 database right before V6.1/V7 upgrade
+        (intelligenceTables + focusedTables).reversed().forEach { repo.db.execSQL("DROP TABLE IF EXISTS $it") }
         repo.db.version = 6
         restart()
 
-        assertEquals(7, repo.db.version)
+        assertEquals(8, repo.db.version)
         assertEquals("ok", repo.db.str("PRAGMA integrity_check"))
         assertEquals(0L, repo.db.long("SELECT count(*) FROM pragma_foreign_key_check"))
         assertEquals(card.due.toEpochMilli(), repo.db.long("SELECT due FROM card WHERE word=?", w.id))
@@ -80,9 +80,9 @@ class V61PersistenceAndMigrationTest {
         )
         repo.setAlertState("exam:missing-evidence:Hören, Schreiben, Sprechen", "acknowledged")
         val catalog = loadGrammarCatalog(ctx)
-        assertEquals(50, catalog.totalTopics)
-        assertEquals(12, catalog.newTopicCount)
-        assertEquals(224, catalog.newExerciseCount)
+        assertEquals(60, catalog.totalTopics)
+        assertEquals(22, catalog.newTopicCount)
+        assertEquals(284, catalog.newExerciseCount)
 
         restart()
 

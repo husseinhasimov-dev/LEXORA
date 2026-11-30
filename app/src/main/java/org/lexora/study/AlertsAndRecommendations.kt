@@ -56,8 +56,10 @@ fun generateLearningAlerts(
     dismissedStates: Map<String, Pair<String, Long>>,
     today: LocalDate,
     pendingQuestCount: Int = 0,
+    snoozedUntilByFp: Map<String, String> = emptyMap(),
 ): List<LearningAlert> {
     val raw = mutableListOf<LearningAlert>()
+    val todayStr = today.toString()
 
     fun add(
         fingerprint: String,
@@ -72,6 +74,8 @@ fun generateLearningAlerts(
     ) {
         val state = dismissedStates[fingerprint]?.first
         if (state == "dismissed") return
+        val snoozedUntil = snoozedUntilByFp[fingerprint].orEmpty()
+        if (state == "snoozed" && snoozedUntil > todayStr) return
         raw += LearningAlert(
             fingerprint = fingerprint,
             category = category,
@@ -112,7 +116,21 @@ fun generateLearningAlerts(
             evidence = "Most missed: $topMissed",
             period = "Vocabulary exercise history",
             suggestedAction = "Run a focused Mistake Lab session to repair these words.",
-            route = "Learn:Lab",
+            route = "Vocab:Lab",
+        )
+    }
+
+    if ((analytics.vocabulary.averageReviewSuccessPct ?: 100) < 75 && analytics.vocabulary.inFsrsReview >= 5) {
+        add(
+            fingerprint = "perf:vocab-retention-dip:${analytics.vocabulary.averageReviewSuccessPct}",
+            category = AlertCategory.PERFORMANCE,
+            severity = AlertSeverity.MEDIUM,
+            title = "Vocabulary recall dipped below 75%",
+            explanation = "Scheduled FSRS review recall is ${analytics.vocabulary.averageReviewSuccessPct}%. Trimming new intake by ~20% helps stabilize memory.",
+            evidence = "${analytics.vocabulary.averageReviewSuccessPct}% recall across ${analytics.vocabulary.inFsrsReview} FSRS cards",
+            period = "Scheduled review history",
+            suggestedAction = "Prioritize due FSRS reviews and Mistake Lab before adding new words.",
+            route = "Vocab:Review",
         )
     }
 
@@ -393,6 +411,34 @@ fun generateLearningAlerts(
             period = "Last 7 days vs prior 7 days",
             suggestedAction = "Inspect full XP & Velocity trends in Progress.",
             route = "Progress:XP",
+        )
+    }
+
+    if (mission.config.restDays.isEmpty() && mission.config.weeklyHours >= 20.0 && analytics.activity.currentStreak >= 6) {
+        add(
+            fingerprint = "plan:workload-rest:${today.year}-W${today.dayOfYear / 7}",
+            category = AlertCategory.STUDY_PLANNING,
+            severity = AlertSeverity.INFO,
+            title = "High workload with no configured rest day",
+            explanation = "You have studied ${analytics.activity.currentStreak} consecutive days on a ${mission.config.weeklyHours.roundToInt()}h/week target without a rest day.",
+            evidence = "0 rest days configured · ${analytics.activity.currentStreak}-day consecutive streak",
+            period = "Current study cycle",
+            suggestedAction = "Configure a rest day (e.g. Saturday) in Planner Setup to sustain long-term retention.",
+            route = "Plan:Setup",
+        )
+    }
+
+    if (analytics.vocabulary.currentlyDue <= 5 && analytics.vocabulary.inFsrsReview >= 10 && analytics.activity.weeklyMinutes >= 60) {
+        add(
+            fingerprint = "pos:backlog-clear:${today.year}-W${today.dayOfYear / 7}",
+            category = AlertCategory.POSITIVE,
+            severity = AlertSeverity.POSITIVE,
+            title = "FSRS review queue is under control",
+            explanation = "Your spaced-repetition queue is clear (${analytics.vocabulary.currentlyDue} due), keeping memory load sustainable.",
+            evidence = "${analytics.vocabulary.currentlyDue} due / ${analytics.vocabulary.inFsrsReview} active FSRS cards",
+            period = "Today ($today)",
+            suggestedAction = "Continue today's planned reading and new vocabulary intake.",
+            route = "Today",
         )
     }
 

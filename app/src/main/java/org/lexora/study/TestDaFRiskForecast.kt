@@ -64,12 +64,29 @@ data class RiskAssessment(
     val reasons: List<String>,
 )
 
+data class DataQualitySummary(
+    val confidenceLabel: String,
+    val evaluatedSkillsCount: Int,
+    val totalAssessments: Int,
+    val gradedAssessments: Int,
+    val selfReportedAssessments: Int,
+    val newestEvidenceAgeDays: Long?,
+    val summary: String,
+)
+
 data class RiskAnalysisReport(
     val learningRisk: RiskAssessment,
     val scheduleRisk: RiskAssessment,
     val examReadinessRisk: RiskAssessment,
     val weakestSkill: SkillReadinessPanel,
     val priorityOrder: List<SkillReadinessPanel>,
+    val dataQuality: DataQualitySummary = DataQualitySummary("Insufficient", 0, 0, 0, 0, null, "No assessments logged yet."),
+)
+
+val officialTestDaFLinks: List<Pair<String, String>> = listOf(
+    "Digital TestDaF Format (4 Skills)" to "https://www.testdaf.de/de/teilnehmende/der-digitale-testdaf/aufbau-des-digitalen-testdaf/",
+    "Scoring & 0–20 TDN4 Scale (10–15 = TDN4)" to "https://www.testdaf.de/de/teilnehmende/der-digitale-testdaf/auswertung-des-digitalen-testdaf/",
+    "Official Sample Tasks (testdaf.de)" to "https://www.testdaf.de/de/teilnehmende/der-digitale-testdaf/vorbereitung-auf-den-digitalen-testdaf/beispielaufgaben-zum-digitalen-testdaf/",
 )
 
 data class ForecastScenario(
@@ -295,7 +312,13 @@ fun evaluateRisks(
             RiskLevel.MODERATE
         }
         else -> {
-            scheduleReasons += "Weekly study pace (${formatStudyTime(actualWeeklyMin)} / ${formatStudyTime(plannedWeeklyMin)}) and review queue ($dueBacklog due) are on track."
+            val anyUnassessed = panels.any { it.status == SkillPrepStatus.INSUFFICIENT_EVIDENCE }
+            val scheduleNote = if (anyUnassessed) {
+                "On Track (for schedule only — does not confirm 4-skill exam readiness): ${formatStudyTime(actualWeeklyMin)} / ${formatStudyTime(plannedWeeklyMin)}, $dueBacklog due."
+            } else {
+                "On Track (for schedule only): weekly study pace (${formatStudyTime(actualWeeklyMin)} / ${formatStudyTime(plannedWeeklyMin)}) and review queue ($dueBacklog due) are steady."
+            }
+            scheduleReasons += scheduleNote
             RiskLevel.LOW
         }
     }
@@ -337,12 +360,31 @@ fun evaluateRisks(
         }
     }
 
+    val allHistory = panels.flatMap { it.history }
+    val gradedCount = allHistory.count { it.evidenceType != EvidenceReliability.SELF_REPORTED }
+    val selfCount = allHistory.count { it.evidenceType == EvidenceReliability.SELF_REPORTED }
+    val examSkillsCovered = panels.count { p -> p.history.any { it.supportsTargetIndication } }
+    val newestAge = panels.mapNotNull { it.daysSinceLatest }.minOrNull()
+    val dqLabel = when {
+        examSkillsCovered == 4 && (newestAge ?: 99L) <= 30L && gradedCount >= 8 -> "High"
+        examSkillsCovered >= 2 && gradedCount >= 4 -> "Moderate"
+        gradedCount > 0 -> "Low"
+        else -> "Insufficient"
+    }
+    val dqSummary = when {
+        gradedCount == 0 -> "No graded assessments logged yet. Self-reported records: $selfCount. Reading + Grammar + Vocabulary alone cannot confirm Hören, Schreiben, or Sprechen."
+        examSkillsCovered < 4 -> "$examSkillsCovered/4 skills have exam-like diagnostics ($gradedCount graded, $selfCount self-reported; latest ${newestAge ?: 0}d ago). Unassessed skills stay UNKNOWN."
+        else -> "All 4 skills have exam-grade diagnostics ($gradedCount graded; latest ${newestAge ?: 0}d ago)."
+    }
+    val dataQuality = DataQualitySummary(dqLabel, examSkillsCovered, allHistory.size, gradedCount, selfCount, newestAge, dqSummary)
+
     return RiskAnalysisReport(
         learningRisk = RiskAssessment("Learning Risk", learningLevel, learningReasons.first(), learningReasons),
         scheduleRisk = RiskAssessment("Schedule Risk", scheduleLevel, scheduleReasons.first(), scheduleReasons),
         examReadinessRisk = RiskAssessment("Exam Readiness Risk", examLevel, examReasons.first(), examReasons),
         weakestSkill = weakest,
         priorityOrder = prioritized,
+        dataQuality = dataQuality,
     )
 }
 
@@ -557,12 +599,23 @@ fun buildVelocityReport(
 internal fun StudyRepository.loadTestDaFConfig(): TestDaFConfig {
     val examStr = pref("academy.exam")
     val targetDate = examStr.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-    val weeklyHours = pref("v61.exam.weeklyHours").toDoubleOrNull()
-        ?: ((pref("academy.weekly").toIntOrNull() ?: 300) / 60.0)
-    val daysPref = pref("academy.days").ifEmpty { "1,2,3,4,5,6,7" }
-    val activeDayNums = if (daysPref == "rest") emptySet()
-    else daysPref.split(",").mapNotNull { it.toIntOrNull() }.toSet()
-    val restDays = DayOfWeek.entries.filter { it.value !in activeDayNums }.toSet()
+    val weeklyHours = pref("focused.plan.weeklyHours").toDoubleOrNull()
+        ?: pref("v61.exam.weeklyHours").toDoubleOrNull()
+        ?: ((pref("academy.weekly").toIntOrNull() ?: 900) / 60.0)
+    val rawRest = pref("focused.plan.restDays")
+    val restDays = if (rawRest.isNotBlank()) {
+        if (rawRest == "none") emptySet()
+        else rawRest.split(",").mapNotNull { it.toIntOrNull()?.let { n -> runCatching { DayOfWeek.of(n) }.getOrNull() } }.toSet()
+    } else {
+        val daysPref = pref("academy.days")
+        if (daysPref.isNotBlank() && daysPref != "1,2,3,4,5,6,7") {
+            val activeDayNums = if (daysPref == "rest") emptySet()
+            else daysPref.split(",").mapNotNull { it.toIntOrNull() }.toSet()
+            DayOfWeek.entries.filter { it.value !in activeDayNums }.toSet()
+        } else {
+            setOf(DayOfWeek.SATURDAY)
+        }
+    }
 
     val milestones = pref("v61.exam.milestones").takeIf { it.isNotBlank() }?.let { raw ->
         runCatching {
@@ -584,10 +637,13 @@ internal fun StudyRepository.loadTestDaFConfig(): TestDaFConfig {
 
 internal fun StudyRepository.saveTestDaFConfig(config: TestDaFConfig) = db.tx {
     set("academy.exam", config.targetDate?.toString().orEmpty())
-    set("v61.exam.weeklyHours", String.format(Locale.ENGLISH, "%.1f", config.weeklyHours))
+    val formattedWeekly = String.format(Locale.ENGLISH, "%.1f", config.weeklyHours)
+    set("v61.exam.weeklyHours", formattedWeekly)
+    set("focused.plan.weeklyHours", formattedWeekly)
     set("academy.weekly", (config.weeklyHours * 60.0).roundToInt().coerceIn(30, 3000).toString())
     val activeDays = DayOfWeek.entries.filter { it !in config.restDays }.map { it.value }.sorted()
     set("academy.days", if (activeDays.isEmpty()) "rest" else activeDays.joinToString(","))
+    set("focused.plan.restDays", if (config.restDays.isEmpty()) "none" else config.restDays.map { it.value }.sorted().joinToString(","))
     val arr = JSONArray()
     config.milestones.forEach { m ->
         arr.put(JSONObject().put("id", m.id).put("title", m.title).put("dueDate", m.dueDate).put("completed", m.completed))

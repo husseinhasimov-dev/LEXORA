@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,21 +57,31 @@ fun LexoraApp(model: StudyModel, voice: Voice) {
     }
 }
 
+private data class ResourceBundle(
+    val bundledReadings: List<Reading>,
+    val catalog: GrammarCatalog,
+    val index: ReadingIndex,
+    val syllabus: List<SyllabusDay>,
+)
+
 @Composable
 fun App(vm: StudyModel, voice: Voice) {
     val state by vm.state.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf("Home") }
-    var learnRoute by rememberSaveable { mutableStateOf("Vocab") }
-    var learnBackStack by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var roadmapSection by rememberSaveable { mutableStateOf("Roadmap") }
-    var progressSection by rememberSaveable { mutableStateOf("Analytics") }
+    // Four clean top-level destinations: Today, Vocabulary, Reading, Grammar
+    var tab by rememberSaveable { mutableStateOf("Today") }
+    var vocabSub by rememberSaveable { mutableStateOf("") }      // "", Library, Academic, Inbox, DiscoverAcademy
+    var readingSub by rememberSaveable { mutableStateOf("") }    // "", Read:<id>, Quiz:<key>
+    var grammarSub by rememberSaveable { mutableStateOf("") }    // "", Lesson:<id>, Quiz:<key>, WeeklyQuiz:<week>:<csv>
+    var planOverlay by rememberSaveable { mutableStateOf("") }   // "", Calendar, Setup, TestDaF, Alerts, Analytics, More
+    var legacyOverlay by rememberSaveable { mutableStateOf("") } // "", Explore, Recovery, Quests, Journal
+
     var practice by rememberSaveable { mutableStateOf(false) }
     var discoverRequested by rememberSaveable { mutableStateOf(false) }
     var previewRequested by rememberSaveable { mutableStateOf(false) }
     var openedWelcome by rememberSaveable { mutableStateOf(true) }
     var showFinder by rememberSaveable { mutableStateOf(false) }
 
-    // Intelligence & Academy shared state
+    // Shared Intelligence & Focused Daily Planner state
     var revision by remember { mutableIntStateOf(0) }
     val writeLock = remember { Mutex() }
     val scope = rememberCoroutineScope()
@@ -81,9 +93,9 @@ fun App(vm: StudyModel, voice: Voice) {
     var journalTo by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
 
     val owner = Cloud.uid()
-    var resourcesCache by remember(owner) { mutableStateOf<Triple<List<Reading>, GrammarCatalog, ReadingIndex>?>(null) }
+    var resourcesCache by remember(owner) { mutableStateOf<ResourceBundle?>(null) }
     var wordVersion by remember { mutableLongStateOf(-1L) }
-    var snapshot by remember { mutableStateOf<IntelligenceSnapshot?>(null) }
+    var focused by remember { mutableStateOf<FocusedSnapshot?>(null) }
 
     LaunchedEffect(
         state.ready, owner, revision, state.stats.started, state.stats.due, state.stats.todayReview,
@@ -95,32 +107,42 @@ fun App(vm: StudyModel, voice: Voice) {
                 val old = resourcesCache
                 val ver = vm.academyQuery { db.long("SELECT coalesce((SELECT max(rowid) FROM event),0)*1000000+(SELECT count(*) FROM word)") }
                 val res = if (old != null && ver == wordVersion) old else vm.academyQuery {
-                    Triple(
-                        old?.first ?: OfflineReadings.passages(vm.app),
-                        old?.second ?: loadGrammarCatalog(vm.app),
-                        readingIndex(),
+                    ResourceBundle(
+                        bundledReadings = old?.bundledReadings ?: OfflineReadings.passages(vm.app),
+                        catalog = old?.catalog ?: loadGrammarCatalog(vm.app),
+                        index = readingIndex(),
+                        syllabus = old?.syllabus ?: loadReferenceSyllabus(vm.app),
                     )
                 }.also { resourcesCache = it; wordVersion = ver }
                 val customFrom = runCatching { LocalDate.parse(customFromStr) }.getOrDefault(LocalDate.now().minusDays(13))
                 val customTo = runCatching { LocalDate.parse(customToStr) }.getOrDefault(LocalDate.now())
-                snapshot = vm.academyQuery {
-                    val acData = academyData(res.first, res.second.lessons, res.third, journalFrom, journalTo)
-                    val an = computeAnalytics(analyticsWindow, res.first, res.second.lessons, res.second.guides, customFrom, customTo)
-                    val mc = computeMissionControl(an, res.first)
+                focused = vm.academyQuery {
+                    val allReadings = userReadings() + res.bundledReadings
+                    val acData = academyData(allReadings, res.catalog.lessons, res.index, journalFrom, journalTo)
+                    val an = computeAnalytics(analyticsWindow, allReadings, res.catalog.lessons, res.catalog.guides, customFrom, customTo)
+                    val mc = computeMissionControl(an, allReadings)
                     val today = LocalDate.parse(day())
                     val pendingQuests = acData.quests.count { !it.first.bonus && it.second < it.first.target }
-                    val alerts = generateLearningAlerts(an, mc, alertStates(), today, pendingQuests)
+                    val statesWithSnooze = alertStatesWithSnooze()
+                    val alertMap = statesWithSnooze.mapValues { it.value.first to it.value.second }
+                    val snoozeMap = statesWithSnooze.mapValues { it.value.third }
+                    val alerts = generateLearningAlerts(an, mc, alertMap, today, pendingQuests, snoozeMap)
                     val proposals = generateStudyPlanProposals(an, mc, proposalDecisions(), today)
                     val catPrefs = AlertCategory.entries.associateWith { cat ->
                         val v = pref(alertCategoryPrefKey(cat))
                         if (v.isEmpty()) cat == AlertCategory.EXAM || cat == AlertCategory.STUDY_PLANNING else v == "true"
                     }
-                    IntelligenceSnapshot(res.second, acData, an, mc, alerts, proposals, catPrefs)
+                    val intel = IntelligenceSnapshot(res.catalog, acData, an, mc, alerts, proposals, catPrefs)
+                    val pCfg = loadPlannerConfig(today)
+                    val pInputs = computePlannerInputs(res.catalog.lessons, today)
+                    val todayPlan = getOrBuildDailyPlan(today, res.syllabus, res.catalog.lessons, allReadings, persist = true)
+                    val recallMap = grammarRecallStates()
+                    FocusedSnapshot(intel, res.syllabus, pCfg, todayPlan, pInputs, recallMap)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                academyError = e.localizedMessage ?: "Could not load learning intelligence"
+                academyError = e.localizedMessage ?: "Could not load learning planner"
             }
         }
     }
@@ -143,16 +165,15 @@ fun App(vm: StudyModel, voice: Voice) {
     }
 
     val bars = listOf(
-        "Home" to Icons.Default.Home,
-        "Learn" to Icons.Default.PlayArrow,
-        "Roadmap" to Icons.Default.Star,
-        "Progress" to Icons.Default.DateRange,
-        "Profile" to Icons.Default.Person,
+        "Today" to Icons.Default.Home,
+        "Vocabulary" to Icons.Default.Star,
+        "Reading" to Icons.AutoMirrored.Filled.List,
+        "Grammar" to Icons.Default.Edit,
     )
 
     val session = state.session
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val active = if (practice && tab == "Learn") session?.current else null
+    val active = if (practice && tab == "Vocabulary" && planOverlay.isEmpty() && legacyOverlay.isEmpty()) session?.current else null
     DisposableEffect(active, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -169,27 +190,12 @@ fun App(vm: StudyModel, voice: Voice) {
 
     fun begin(mode: Mode, f: Filters = Filters()) {
         if (state.busy) return
-        tab = "Learn"; practice = true; vm.start(mode, f)
-    }
-
-    fun pushLearn(next: String) {
-        if (next == "JumpTestDaF") {
-            tab = "Progress"; progressSection = "TestDaF"; return
-        }
-        if (learnRoute != next) {
-            learnBackStack = (learnBackStack + learnRoute).takeLast(12)
-            learnRoute = next
-        }
-    }
-
-    fun popLearn() {
-        voice.stop()
-        if (learnBackStack.isNotEmpty()) {
-            learnRoute = learnBackStack.last()
-            learnBackStack = learnBackStack.dropLast(1)
-        } else {
-            learnRoute = "Vocab"
-        }
+        planOverlay = ""
+        legacyOverlay = ""
+        tab = "Vocabulary"
+        vocabSub = ""
+        practice = true
+        vm.start(mode, f)
     }
 
     fun navigate(route: String) {
@@ -198,73 +204,137 @@ fun App(vm: StudyModel, voice: Voice) {
         val head = route.substringBefore(':')
         val tail = route.substringAfter(':', "")
         when (head) {
-            "Home" -> tab = "Home"
-            "Learn" -> {
-                tab = "Learn"
+            "Today", "Home" -> {
+                planOverlay = ""; legacyOverlay = ""; tab = "Today"
+            }
+            "Plan" -> {
+                legacyOverlay = ""
+                planOverlay = tail.ifBlank { "Calendar" }
+            }
+            "Vocab" -> {
+                planOverlay = ""; legacyOverlay = ""; tab = "Vocabulary"
                 when (tail) {
                     "Review" -> begin(Mode.Review)
                     "Lab" -> begin(Mode.Lab)
-                    "Vocab", "" -> { learnBackStack = emptyList(); learnRoute = "Vocab" }
-                    "Library", "Academic", "Explore", "Reading", "Grammar", "Inbox", "DiscoverAcademy", "Recovery" -> pushLearn(tail)
-                    else -> if (tail.startsWith("Read:") || tail.startsWith("Lesson:") || tail.startsWith("Quiz:")) pushLearn(tail)
+                    "Discover" -> { vocabSub = ""; discoverRequested = true }
+                    "Library", "Academic", "Inbox", "DiscoverAcademy" -> vocabSub = tail
+                    else -> vocabSub = ""
                 }
             }
-            "Roadmap" -> {
-                tab = "Roadmap"
-                roadmapSection = when (tail) {
-                    "Quests" -> "Quests"
-                    "Recommendations", "Smart Plan" -> "Smart Plan"
-                    else -> "Roadmap"
+            "Reading" -> {
+                planOverlay = ""; legacyOverlay = ""; tab = "Reading"
+                readingSub = when {
+                    tail.startsWith("Read:") || tail.startsWith("Quiz:") -> tail
+                    else -> ""
                 }
             }
-            "Progress" -> {
-                tab = "Progress"
-                progressSection = when (tail) {
-                    "XP" -> "XP & Growth"
-                    "Skills" -> "Skills"
-                    "TestDaF" -> "TestDaF"
-                    "Alerts" -> "Alerts"
-                    "Journal" -> "Journal"
-                    else -> "Analytics"
+            "Grammar" -> {
+                planOverlay = ""; legacyOverlay = ""; tab = "Grammar"
+                grammarSub = when {
+                    tail.startsWith("Lesson:") || tail.startsWith("Quiz:") || tail.startsWith("WeeklyQuiz:") -> tail
+                    else -> ""
                 }
             }
-            "Profile" -> tab = "Profile"
+            "Legacy" -> {
+                planOverlay = ""
+                legacyOverlay = tail.ifBlank { "Explore" }
+            }
+            // Compatibility routing for V6.1 alert & proposal destination routes
+            "Learn" -> when {
+                tail == "Review" -> navigate("Vocab:Review")
+                tail == "Lab" -> navigate("Vocab:Lab")
+                tail == "Vocab" || tail.isEmpty() -> navigate("Vocab:")
+                tail in listOf("Library", "Academic", "Inbox", "DiscoverAcademy") -> navigate("Vocab:$tail")
+                tail == "Reading" || tail.startsWith("Read:") -> navigate("Reading:$tail")
+                tail == "Grammar" || tail.startsWith("Lesson:") -> navigate("Grammar:$tail")
+                tail.startsWith("Quiz:Reading/") -> navigate("Reading:$tail")
+                tail.startsWith("Quiz:") -> navigate("Grammar:$tail")
+                tail == "Explore" -> navigate("Legacy:Explore")
+                tail == "Recovery" -> navigate("Legacy:Recovery")
+                else -> navigate("Vocab:")
+            }
+            "Roadmap" -> when (tail) {
+                "Quests" -> navigate("Legacy:Quests")
+                "Recommendations", "Smart Plan" -> navigate("Plan:TestDaF")
+                else -> navigate("Plan:Calendar")
+            }
+            "Progress" -> when (tail) {
+                "TestDaF" -> navigate("Plan:TestDaF")
+                "Alerts" -> navigate("Plan:Alerts")
+                "Journal" -> navigate("Legacy:Journal")
+                else -> navigate("Plan:Analytics")
+            }
+            "Profile" -> navigate("Plan:More")
         }
     }
 
     val academyActions = remember {
         AcademyActions(
             go = { next ->
-                when (next) {
-                    "Quests" -> navigate("Roadmap:Quests")
-                    "Journal" -> navigate("Progress:Journal")
-                    "Discover" -> { tab = "Learn"; pushLearn("DiscoverAcademy") }
-                    else -> { tab = "Learn"; pushLearn(next) }
+                when {
+                    next == "Reading" -> navigate("Reading:Builder")
+                    next.startsWith("Read:") -> navigate("Reading:$next")
+                    next == "Grammar" -> navigate("Grammar:Hub")
+                    next.startsWith("Lesson:") -> navigate("Grammar:$next")
+                    next.startsWith("Quiz:Reading/") -> navigate("Reading:$next")
+                    next.startsWith("Quiz:") -> navigate("Grammar:$next")
+                    next == "Inbox" -> navigate("Vocab:Inbox")
+                    next == "Discover" -> navigate("Vocab:DiscoverAcademy")
+                    next == "Quests" -> navigate("Legacy:Quests")
+                    next == "Journal" -> navigate("Legacy:Journal")
+                    next == "Recovery" -> navigate("Legacy:Recovery")
+                    else -> navigate("Today")
                 }
             },
-            back = { popLearn() },
+            back = {
+                voice.stop()
+                when {
+                    legacyOverlay.isNotEmpty() -> legacyOverlay = ""
+                    planOverlay.isNotEmpty() -> planOverlay = ""
+                    tab == "Reading" && readingSub.startsWith("Quiz:") -> {
+                        val pid = readingSub.substringAfter("Quiz:Reading/").substringBefore('/')
+                        readingSub = "Read:$pid"
+                    }
+                    tab == "Reading" && readingSub.isNotEmpty() -> readingSub = ""
+                    tab == "Grammar" && grammarSub.startsWith("Quiz:Grammar/") -> {
+                        val lid = grammarSub.substringAfter("Quiz:Grammar/").substringBefore('/')
+                        grammarSub = if (lid.startsWith("week-")) "" else "Lesson:$lid"
+                    }
+                    tab == "Grammar" && grammarSub.isNotEmpty() -> grammarSub = ""
+                    tab == "Vocabulary" && vocabSub.isNotEmpty() -> vocabSub = ""
+                    else -> tab = "Today"
+                }
+            },
             edit = { op, done -> writeAcademy(op, done) },
-            study = { tab = "Learn"; practice = true },
+            study = { planOverlay = ""; legacyOverlay = ""; tab = "Vocabulary"; vocabSub = ""; practice = true },
             detail = vm::detail,
-            explore = { navigate("Learn:Explore") },
+            explore = { navigate("Legacy:Explore") },
             lab = { begin(Mode.Lab) },
             review = { begin(Mode.Review) },
         )
     }
 
-    BackHandler(enabled = state.detail != null || practice || (tab == "Learn" && learnRoute != "Vocab") || tab != "Home") {
+    val hasInnerBack = state.detail != null || practice || legacyOverlay.isNotEmpty() || planOverlay.isNotEmpty() ||
+        (tab == "Vocabulary" && vocabSub.isNotEmpty()) ||
+        (tab == "Reading" && readingSub.isNotEmpty()) ||
+        (tab == "Grammar" && grammarSub.isNotEmpty()) ||
+        tab != "Today"
+
+    BackHandler(enabled = hasInnerBack) {
         when {
             state.detail != null -> vm.detail(null)
             practice -> practice = false
-            tab == "Learn" && learnRoute != "Vocab" -> popLearn()
-            else -> tab = "Home"
+            else -> academyActions.back()
         }
     }
+
+    val hideBottomBar = (practice && session != null) || planOverlay.isNotEmpty() || legacyOverlay.isNotEmpty()
 
     Scaffold(
         containerColor = ink,
         bottomBar = {
-            if (!practice || session == null) {
+            if (!hideBottomBar) {
+                val navFontScale = LocalDensity.current.fontScale
                 NavigationBar(containerColor = Color(0xff101b29)) {
                     bars.forEach { (name, icon) ->
                         val selected = name == tab
@@ -273,14 +343,28 @@ fun App(vm: StudyModel, voice: Voice) {
                             onClick = {
                                 voice.stop()
                                 practice = false
-                                if (name == tab && name == "Learn") {
-                                    learnBackStack = emptyList()
-                                    learnRoute = "Vocab"
+                                planOverlay = ""
+                                legacyOverlay = ""
+                                if (name == tab) {
+                                    when (name) {
+                                        "Vocabulary" -> vocabSub = ""
+                                        "Reading" -> readingSub = ""
+                                        "Grammar" -> grammarSub = ""
+                                    }
                                 }
                                 tab = name
                             },
                             icon = { Icon(icon, contentDescription = name) },
-                            label = { Text(name, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = {
+                                Text(
+                                    name,
+                                    fontSize = if (navFontScale > 1.25f) 9.5.sp else 11.sp,
+                                    letterSpacing = if (navFontScale > 1.25f) (-0.25).sp else 0.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
                             colors = NavigationBarItemDefaults.colors(
                                 indicatorColor = blueSurface,
                                 selectedIconColor = blue,
@@ -300,89 +384,205 @@ fun App(vm: StudyModel, voice: Voice) {
                     if (state.error.isEmpty()) CircularProgressIndicator(color = blue)
                     else Primary("Retry opening library") { vm.clear(); vm.run { null } }
                 }
+            } else if (practice && session != null && state.word != null) {
+                Exercise(state, vm, voice) { practice = false }
+            } else if (legacyOverlay.isNotEmpty()) {
+                val intel = focused?.intelligence
+                when (legacyOverlay) {
+                    "Explore" -> ExploreScreen(state, vm, voice) { legacyOverlay = "" }
+                    "Recovery" -> if (intel != null) RecoveryScreen(intel.academy, academyActions) else CircularProgressIndicator()
+                    "Quests" -> if (intel != null) QuestsScreen(intel.academy, academyActions) else CircularProgressIndicator()
+                    "Journal" -> if (intel != null) JournalScreen(intel.academy, academyActions, journalFrom, journalTo) { f, t -> journalFrom = f; journalTo = t } else CircularProgressIndicator()
+                    else -> legacyOverlay = ""
+                }
+            } else if (planOverlay.isNotEmpty()) {
+                PlanAndTestDaFHub(
+                    state = state,
+                    vm = vm,
+                    focused = focused,
+                    initialSection = planOverlay,
+                    analyticsWindow = analyticsWindow,
+                    customFrom = runCatching { LocalDate.parse(customFromStr) }.getOrDefault(LocalDate.now().minusDays(13)),
+                    customTo = runCatching { LocalDate.parse(customToStr) }.getOrDefault(LocalDate.now()),
+                    onWindowChange = { analyticsWindow = it },
+                    onCustomRangeChange = { f, t -> customFromStr = f.toString(); customToStr = t.toString() },
+                    onSelectCalendarDay = vm::selectCalendarDay,
+                    onOpenWord = vm::detail,
+                    onLogManualStudy = { skill, mins, note ->
+                        writeAcademy({
+                            record(
+                                Evidence(
+                                    id = "manual/${UUID.randomUUID()}",
+                                    skill = skill,
+                                    activity = "Reported task",
+                                    content = note.ifBlank { "$skill practice ($mins min)" },
+                                    method = "self-reported",
+                                    activeMs = mins * 60_000L,
+                                    answer = note.takeIf { it.isNotBlank() },
+                                ),
+                            )
+                        })
+                    },
+                    onSavePlannerConfig = { cfg -> writeAcademy({ savePlannerConfig(cfg) }) },
+                    onSaveManualPlan = { rec -> writeAcademy({ saveDailyPlan(rec) }) },
+                    onMarkDayMissed = { dayStr -> writeAcademy({ markPlanDayMissed(dayStr) }) },
+                    onExportPlans = {},
+                    onImportPlans = { raw -> writeAcademy({ importPlansJson(raw) }) },
+                    onSaveExamConfig = { cfg -> writeAcademy({ saveTestDaFConfig(cfg) }) },
+                    onAddAssessment = { rec -> writeAcademy({ saveTestDaFAssessment(rec) }) },
+                    onDeleteAssessment = { id -> writeAcademy({ deleteTestDaFAssessment(id) }) },
+                    onToggleAlertPref = { cat, enabled -> writeAcademy({ set(alertCategoryPrefKey(cat), enabled.toString()) }) },
+                    onAcknowledgeAlert = { fp -> writeAcademy({ setAlertState(fp, "acknowledged") }) },
+                    onSnoozeAlert = { fp -> writeAcademy({ snoozeAlert(fp, LocalDate.parse(day()).plusDays(3)) }) },
+                    onDismissAlert = { fp -> writeAcademy({ setAlertState(fp, "dismissed") }) },
+                    onRestoreAlerts = { writeAcademy({ clearAlertStates() }) },
+                    onAcceptProposal = { p, bonus -> writeAcademy({ acceptProposal(p, bonus) }) },
+                    onRejectProposal = { p -> writeAcademy({ rejectProposal(p) }) },
+                    journalFrom = journalFrom,
+                    journalTo = journalTo,
+                    onJournalRange = { f, t -> journalFrom = f; journalTo = t },
+                    academyActions = academyActions,
+                    onNavigate = ::navigate,
+                    onClose = { planOverlay = "" },
+                    onBeginPlacement = { begin(Mode.Placement) },
+                )
             } else {
+                val intel = focused?.intelligence
                 when (tab) {
-                    "Home" -> HomeV61(
+                    "Today" -> FocusedTodayScreen(
                         state = state,
                         vm = vm,
-                        snapshot = snapshot,
+                        focused = focused,
+                        onOpenPlanHub = { sec -> planOverlay = sec },
                         onOpenFinder = { showFinder = true },
-                        onDiscover = { tab = "Learn"; learnRoute = "Vocab"; practice = false; discoverRequested = true },
-                        onScheduled = { begin(Mode.Review) },
-                        onResume = { tab = "Learn"; practice = true },
                         onNavigate = ::navigate,
+                        onChangeEnergy = { energy ->
+                            val cur = focused?.plannerConfig ?: return@FocusedTodayScreen
+                            writeAcademy({ savePlannerConfig(cur.copy(energyLevel = energy)) })
+                        },
+                        onAcceptBonusWords = { newTarget ->
+                            val cur = focused?.todayPlan ?: return@FocusedTodayScreen
+                            writeAcademy({
+                                saveDailyPlan(cur.copy(newVocabTarget = newTarget, lockedFields = cur.lockedFields + "vocab", source = "manual"))
+                                setDailyGoal(newTarget.coerceIn(1, 500))
+                            })
+                        },
+                        onMarkTodayMissed = {
+                            val todayStr = focused?.todayPlan?.day ?: LocalDate.now().toString()
+                            writeAcademy({ markPlanDayMissed(todayStr) })
+                        },
+                        onStartWeeklyQuiz = { wk, ids ->
+                            val intelNow = focused?.intelligence ?: return@FocusedTodayScreen
+                            val act = buildWeeklyCumulativeQuiz(wk, ids, intelNow.academy.lessons, intelNow.catalog.guides)
+                            writeAcademy({ beginRound(act.key) }) {
+                                tab = "Grammar"
+                                grammarSub = "WeeklyQuiz:$wk:${ids.joinToString(",")}"
+                            }
+                        },
                     )
-                    "Learn" -> if (practice && session != null && state.word != null) {
-                        Exercise(state, vm, voice) { practice = false }
-                    } else {
-                        LearnHubV61(
+
+                    "Vocabulary" -> when (vocabSub) {
+                        "Library" -> Column(Modifier.fillMaxSize()) {
+                            TextButton({ vocabSub = "" }, Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { Text("‹ Back to Vocabulary") }
+                            Library(state, vm, voice) { vocabSub = "Academic" }
+                        }
+                        "Academic" -> AcademicScreen(state, vm, voice) { vocabSub = "" }
+                        "Inbox" -> if (intel != null) InboxScreen(intel.academy, academyActions) else CircularProgressIndicator()
+                        "DiscoverAcademy" -> if (intel != null) AcademyDiscover(intel.academy, academyActions) else CircularProgressIndicator()
+                        else -> FocusedVocabHub(
                             state = state,
                             vm = vm,
-                            voice = voice,
-                            snapshot = snapshot,
-                            subRoute = learnRoute,
-                            onSubRoute = ::pushLearn,
+                            snapshot = intel,
+                            onNavigate = ::navigate,
                             onBegin = ::begin,
                             onResume = { practice = true },
                             previewRequested = previewRequested,
                             consumePreview = { previewRequested = false },
                             discoverRequested = discoverRequested,
                             consumeDiscovery = { discoverRequested = false },
-                            academyActions = academyActions,
-                            onOpenVocabTopic = { topicName ->
-                                vm.filters(Filters(topic = topicName))
-                                pushLearn("Library")
-                            },
                         )
                     }
-                    "Roadmap" -> RoadmapHubV61(
-                        snapshot = snapshot,
-                        initialSection = roadmapSection,
-                        academyActions = academyActions,
-                        onAcceptProposal = { p, bonus -> writeAcademy({ acceptProposal(p, bonus) }) },
-                        onRejectProposal = { p -> writeAcademy({ rejectProposal(p) }) },
-                        onNavigate = ::navigate,
-                    )
-                    "Progress" -> ProgressHubV61(
-                        state = state,
-                        snapshot = snapshot,
-                        initialSection = progressSection,
-                        analyticsWindow = analyticsWindow,
-                        customFrom = runCatching { LocalDate.parse(customFromStr) }.getOrDefault(LocalDate.now().minusDays(13)),
-                        customTo = runCatching { LocalDate.parse(customToStr) }.getOrDefault(LocalDate.now()),
-                        onWindowChange = { analyticsWindow = it },
-                        onCustomRangeChange = { f, t -> customFromStr = f.toString(); customToStr = t.toString() },
-                        onSelectCalendarDay = vm::selectCalendarDay,
-                        onOpenWord = vm::detail,
-                        onLogManualStudy = { skill, mins, note ->
-                            writeAcademy({
-                                record(
-                                    Evidence(
-                                        id = "manual/${UUID.randomUUID()}",
-                                        skill = skill,
-                                        activity = "Reported task",
-                                        content = note.ifBlank { "$skill practice ($mins min)" },
-                                        method = "self-reported",
-                                        activeMs = mins * 60_000L,
-                                        answer = note.takeIf { it.isNotBlank() },
-                                    ),
-                                )
-                            })
-                        },
-                        onSaveExamConfig = { cfg -> writeAcademy({ saveTestDaFConfig(cfg) }) },
-                        onAddAssessment = { rec -> writeAcademy({ saveTestDaFAssessment(rec) }) },
-                        onDeleteAssessment = { id -> writeAcademy({ deleteTestDaFAssessment(id) }) },
-                        onToggleAlertPref = { cat, enabled -> writeAcademy({ set(alertCategoryPrefKey(cat), enabled.toString()) }) },
-                        onAcknowledgeAlert = { fp -> writeAcademy({ setAlertState(fp, "acknowledged") }) },
-                        onDismissAlert = { fp -> writeAcademy({ setAlertState(fp, "dismissed") }) },
-                        onRestoreAlerts = { writeAcademy({ clearAlertStates() }) },
-                        journalFrom = journalFrom,
-                        journalTo = journalTo,
-                        onJournalRange = { f, t -> journalFrom = f; journalTo = t },
-                        academyActions = academyActions,
-                        onNavigate = ::navigate,
-                    )
-                    "Profile" -> Profile(state, vm) { begin(Mode.Placement) }
+
+                    "Reading" -> if (intel == null) {
+                        Page { Heading("Reading"); CircularProgressIndicator(color = blue) }
+                    } else {
+                        val d = intel.academy
+                        when {
+                            readingSub.startsWith("Read:") -> {
+                                val p = d.readings.find { it.id == readingSub.substringAfter(':') }
+                                if (p != null) Reader(d, academyActions, voice, p)
+                                else ReadingBuilder(d, academyActions, showBackButton = false)
+                            }
+                            readingSub.startsWith("Quiz:") -> {
+                                val parts = readingSub.substringAfter(':').split('/')
+                                val passage = if (parts.size >= 2) d.readings.find { it.id == parts[1] } else null
+                                if (passage != null) AcademyQuiz(d, academyActions, passage.activity())
+                                else ReadingBuilder(d, academyActions, showBackButton = false)
+                            }
+                            else -> ReadingBuilder(d, academyActions, showBackButton = false)
+                        }
+                    }
+
+                    "Grammar" -> if (intel == null) {
+                        Page { Heading("Grammar"); CircularProgressIndicator(color = blue) }
+                    } else {
+                        val d = intel.academy
+                        when {
+                            grammarSub.startsWith("Lesson:") -> {
+                                val l = d.lessons.find { it.id == grammarSub.substringAfter(':') }
+                                if (l != null) {
+                                    ExpandedLessonScreen(d, l, intel.catalog.guides[l.id], academyActions) { topicName ->
+                                        vm.filters(Filters(topic = topicName))
+                                        tab = "Vocabulary"
+                                        vocabSub = "Library"
+                                    }
+                                } else {
+                                    FocusedGrammarHub(focused, academyActions, { t -> vm.filters(Filters(topic = t)); tab = "Vocabulary"; vocabSub = "Library" }, { id, sk -> writeAcademy({ markGrammarDiagnosticSkipped(id, sk) }) }, { wk, ids ->
+                                        val act = buildWeeklyCumulativeQuiz(wk, ids, d.lessons, intel.catalog.guides)
+                                        writeAcademy({ beginRound(act.key) }) { grammarSub = "WeeklyQuiz:$wk:${ids.joinToString(",")}" }
+                                    })
+                                }
+                            }
+                            grammarSub.startsWith("WeeklyQuiz:") -> {
+                                val parts = grammarSub.removePrefix("WeeklyQuiz:").split(':')
+                                val wk = parts.getOrNull(0)?.toIntOrNull() ?: 1
+                                val ids = parts.getOrNull(1)?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+                                val act = buildWeeklyCumulativeQuiz(wk, ids, d.lessons, intel.catalog.guides)
+                                AcademyQuiz(d, academyActions, act)
+                            }
+                            grammarSub.startsWith("Quiz:") -> {
+                                val parts = grammarSub.substringAfter(':').split('/')
+                                if (parts.size >= 3) {
+                                    val (skill, id, mode) = parts
+                                    val activity = if (skill == "Reading") {
+                                        d.readings.first { it.id == id }.activity()
+                                    } else {
+                                        val lesson = d.lessons.first { it.id == id }
+                                        lesson.expandedActivity(mode, intel.catalog.guides[id])
+                                    }
+                                    AcademyQuiz(d, academyActions, activity)
+                                }
+                            }
+                            else -> FocusedGrammarHub(
+                                focused = focused,
+                                academyActions = academyActions,
+                                onOpenVocabTopic = { topicName ->
+                                    vm.filters(Filters(topic = topicName))
+                                    tab = "Vocabulary"
+                                    vocabSub = "Library"
+                                },
+                                onSkipDiagnostic = { topicId, skipped ->
+                                    writeAcademy({ markGrammarDiagnosticSkipped(topicId, skipped) })
+                                },
+                                onStartWeeklyQuiz = { wk, ids ->
+                                    val act = buildWeeklyCumulativeQuiz(wk, ids, d.lessons, intel.catalog.guides)
+                                    writeAcademy({ beginRound(act.key) }) {
+                                        grammarSub = "WeeklyQuiz:$wk:${ids.joinToString(",")}"
+                                    }
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -396,7 +596,7 @@ fun App(vm: StudyModel, voice: Voice) {
         AlertDialog(
             onDismissRequest = { openedWelcome = false; vm.preference("welcome", "false") },
             title = { Text("Where would you like to start?") },
-            text = { Text("Try eight vocabulary questions to choose a starting level, or begin at A1. You can change your level in Profile.") },
+            text = { Text("Try eight vocabulary questions to choose a starting level, or begin at A1. You can configure your study planner and level anytime.") },
             confirmButton = {
                 TextButton({ openedWelcome = false; vm.preference("welcome", "false"); begin(Mode.Placement) }) {
                     Text("Try assessment")
@@ -420,7 +620,7 @@ fun App(vm: StudyModel, voice: Voice) {
                 TextButton({
                     vm.clear(); academyError = ""
                     if (message == selectionReady && state.selected.isNotEmpty()) {
-                        tab = "Learn"; learnRoute = "Vocab"; practice = false; previewRequested = true
+                        planOverlay = ""; legacyOverlay = ""; tab = "Vocabulary"; vocabSub = ""; practice = false; previewRequested = true
                     }
                 }) { Text(if (message == selectionReady && state.selected.isNotEmpty()) "Review selection" else "Done") }
             },

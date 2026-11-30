@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,6 +27,7 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TestDaFMissionControlTab(
     mission: MissionControlBundle,
@@ -32,8 +35,14 @@ internal fun TestDaFMissionControlTab(
     onSaveConfig: (TestDaFConfig) -> Unit,
     onAddAssessment: (TestDaFAssessmentRecord) -> Unit,
     onDeleteAssessment: (String) -> Unit,
+    proposals: List<StudyPlanProposal> = emptyList(),
+    onAcceptProposal: (StudyPlanProposal, Boolean) -> Unit = { _, _ -> },
+    onRejectProposal: (StudyPlanProposal) -> Unit = {},
+    onOpenPlanSetup: (() -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val fontScale = LocalDensity.current.fontScale
     val cfg = mission.config
     val daysLeft = cfg.daysUntil(today)
     var showConfig by rememberSaveable { mutableStateOf(false) }
@@ -42,7 +51,11 @@ internal fun TestDaFMissionControlTab(
 
     // Header + Countdown
     Sheet(accentBorder = blueBorder) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Label("Digital TestDaF Mission Control")
             BadgePill("TDN4 × 4 Skills", color = blue, background = blueSurface)
         }
@@ -63,11 +76,21 @@ internal fun TestDaFMissionControlTab(
                 " · ${String.format(Locale.ENGLISH, "%.1f", cfg.weeklyHours)} hrs/week" +
                 if (cfg.restDays.isEmpty()) " · No rest days" else " · Rest: ${cfg.restDays.joinToString { it.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) }}",
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Secondary("Exam Setup", modifier = Modifier.weight(1f)) { showConfig = true }
-            Primary("Log Assessment", modifier = Modifier.weight(1f)) {
-                logInitialSkill = mission.risk.weakestSkill.skill
-                showLog = true
+        if (fontScale >= 1.3f) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Secondary("Exam Setup", modifier = Modifier.fillMaxWidth()) { showConfig = true }
+                Primary("Log Assessment", modifier = Modifier.fillMaxWidth()) {
+                    logInitialSkill = mission.risk.weakestSkill.skill
+                    showLog = true
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Secondary("Exam Setup", modifier = Modifier.weight(1f)) { showConfig = true }
+                Primary("Log Assessment", modifier = Modifier.weight(1f)) {
+                    logInitialSkill = mission.risk.weakestSkill.skill
+                    showLog = true
+                }
             }
         }
     }
@@ -142,17 +165,17 @@ internal fun TestDaFMissionControlTab(
         }
     }
 
-    // Advanced TestDaF Risk Engine (3 Distinct Risks)
-    Label("Advanced TestDaF Risk Analysis")
+    // Advanced TestDaF Risk Engine (4 Distinct Dimensions: Learning, Schedule, Exam Readiness, Data Quality)
+    Label("Honest TestDaF Risk & Evidence Quality")
     Sheet(background = panelSubtle) {
         Text(
             "Weakest Skill Priority: ${mission.risk.weakestSkill.skill} (${mission.risk.weakestSkill.status.label})",
             fontWeight = FontWeight.SemiBold,
             color = amber,
         )
-        Hint("No invented pass probabilities. Each risk category is evaluated strictly from evidence.")
+        Hint("Digital TestDaF scores each of the 4 skills separately on a 0–20 scale (10–15 = TDN4). No single aggregate score or invented pass probability exists.")
     }
-    listOf(mission.risk.learningRisk, mission.risk.scheduleRisk, mission.risk.examReadinessRisk).forEach { r ->
+    listOf(mission.risk.scheduleRisk, mission.risk.learningRisk, mission.risk.examReadinessRisk).forEach { r ->
         Sheet {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(r.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = textMain)
@@ -160,7 +183,54 @@ internal fun TestDaFMissionControlTab(
             }
             Hint(r.summary)
             if (r.reasons.size > 1) {
-                ExpandableInfo("Full rationale (${r.reasons.size} factors)", r.reasons.joinToString("\n• ", prefix = "• "))
+                ExpandableInfo("Supporting factors (${r.reasons.size})", r.reasons.joinToString("\n• ", prefix = "• "))
+            }
+        }
+    }
+    val dq = mission.risk.dataQuality
+    Sheet {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Data Quality & Confidence", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = textMain)
+            StatusPill(dq.confidenceLabel)
+        }
+        Hint(dq.summary)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Metric("${dq.evaluatedSkillsCount}/4", "Exam-grade skills", Modifier.weight(1f), accent = if (dq.evaluatedSkillsCount == 4) greenText else amber)
+            Metric("${dq.gradedAssessments}", "Graded checks", Modifier.weight(1f))
+            Metric(dq.newestEvidenceAgeDays?.let { "${it}d" } ?: "—", "Latest age", Modifier.weight(1f))
+        }
+    }
+
+    // Planning Connection (Explicit Accept / Bonus / Reject — never silently overwrites committed plans!)
+    val topProposal = proposals.firstOrNull()
+    if (topProposal != null) {
+        Sheet(accentBorder = blueBorder) {
+            Label("Planning Connection")
+            Text(
+                "To improve your situation, consider 25–45 min of ${topProposal.skill} (${topProposal.title}) plus one external exam-skill slot.",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = textMain,
+            )
+            Hint(topProposal.rationale)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SuccessPrimary("Accept", modifier = Modifier.weight(1f)) { onAcceptProposal(topProposal, false) }
+                Secondary("Bonus", modifier = Modifier.weight(1f)) { onAcceptProposal(topProposal, true) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                if (onOpenPlanSetup != null) TextButton(onOpenPlanSetup) { Text("Modify in Planner") }
+                TextButton({ onRejectProposal(topProposal) }) { Text("Reject", color = faint) }
+            }
+        }
+    }
+
+    // Official TestDaF References (external preparation for Hören, Schreiben, Sprechen)
+    Sheet(background = panelSubtle) {
+        Label("Official Digital TestDaF References")
+        Hint("LEXORA does not bundle copyrighted official TestDaF tasks. Use official testdaf.de resources for external Hören, Schreiben, and Sprechen diagnostics:")
+        officialTestDaFLinks.forEach { (title, url) ->
+            TextButton({ runCatching { uriHandler.openUri(url) } }) {
+                Text("$title ↗", color = blue)
             }
         }
     }
@@ -413,6 +483,7 @@ internal fun AlertsCenterTab(
     categoryPrefs: Map<AlertCategory, Boolean>,
     onToggleCategoryPref: (AlertCategory, Boolean) -> Unit,
     onAcknowledge: (String) -> Unit,
+    onSnooze: (String) -> Unit = {},
     onDismiss: (String) -> Unit,
     onRestoreDismissed: () -> Unit,
     onNavigate: (String) -> Unit,
@@ -464,8 +535,11 @@ internal fun AlertsCenterTab(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Primary("Open", modifier = Modifier.weight(1f)) { onNavigate(alert.destinationRoute) }
                     if (!alert.acknowledged) {
-                        Secondary("Acknowledge", modifier = Modifier.weight(1f)) { onAcknowledge(alert.fingerprint) }
+                        Secondary("Ack", modifier = Modifier.weight(1f)) { onAcknowledge(alert.fingerprint) }
                     }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton({ onSnooze(alert.fingerprint) }) { Text("Snooze 3 days", color = blue) }
                     TextButton({ onDismiss(alert.fingerprint) }) { Text("Dismiss", color = faint) }
                 }
             }
