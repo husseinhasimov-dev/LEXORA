@@ -23,6 +23,7 @@ internal fun GrammarHubScreen(
     guides: Map<String, GrammarGuide>,
     a: AcademyActions,
     onOpenVocabTopic: (String) -> Unit,
+    showBackButton: Boolean = true,
 ) {
     var section by rememberSaveable { mutableStateOf("Topics") }
     var level by rememberSaveable { mutableStateOf("All") }
@@ -36,7 +37,10 @@ internal fun GrammarHubScreen(
     }
 
     Page {
-        SectionTitle("Grammar Academy", a)
+        if (showBackButton) SectionTitle("Grammar Academy", a) else {
+            Label("Grammar")
+            Heading("Grammar Academy")
+        }
         Hint("${d.lessons.size} topics · $masteredCount mastered · A1–B2 German grammar")
         ChipStrip(
             options = listOf("Topics", "For You", "Reference", "Worksheets"),

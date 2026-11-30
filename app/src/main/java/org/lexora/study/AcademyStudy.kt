@@ -5,27 +5,73 @@ import java.util.UUID
 import java.util.Locale
 import java.time.LocalDate
 
-internal fun StudyRepository.collect(surface:String,id:String?,source:String,sentence:String,topic:String):String {
+internal fun StudyRepository.collect(
+    surface:String,
+    id:String?,
+    source:String,
+    sentence:String,
+    topic:String,
+    pageIndex:Int=-1,
+    listName:String="Inbox",
+):String {
     val name=surface.trim()
     require(name.isNotEmpty() && name.length<=200)
     val key=id?:"surface:"+java.text.Normalizer.normalize(name,java.text.Normalizer.Form.NFC)
-    db.execSQL("""INSERT OR IGNORE INTO academy_inbox(id,word,surface,passage,sentence,topic,at) VALUES(?,?,?,?,?,?,?)""",
-        arrayOf(key,id,name,source,sentence,topic,now()))
-    db.execSQL("UPDATE academy_inbox SET archived=0 WHERE id=?",arrayOf(key))
+    val inserted = db.long("SELECT count(*) FROM academy_inbox WHERE id=?", key) == 0L
+    db.execSQL(
+        """INSERT OR IGNORE INTO academy_inbox(id,word,surface,passage,sentence,topic,at,page_index,list_name,deferred_until)
+           VALUES(?,?,?,?,?,?,?,?,?,?)""",
+        arrayOf(key,id,name,source,sentence,topic,now(),pageIndex,listName.ifBlank{"Inbox"},""),
+    )
+    if (!inserted) {
+        if (pageIndex >= 0 && sentence.isNotBlank()) {
+            db.execSQL(
+                "UPDATE academy_inbox SET archived=0, deferred_until='', passage=?, sentence=?, topic=?, page_index=? WHERE id=?",
+                arrayOf(source, sentence, topic, pageIndex, key),
+            )
+        } else {
+            db.execSQL("UPDATE academy_inbox SET archived=0 WHERE id=?", arrayOf(key))
+        }
+    }
     return key
 }
 internal fun StudyRepository.resolveInbox(entry:InboxWord,wordId:String)=db.tx{
     require(entry.id==null && db.long("SELECT count(*) FROM word WHERE id=?",wordId)==1L)
-    val key=collect(entry.name,wordId,entry.source,entry.sentence,entry.topic)
+    val key=collect(entry.name,wordId,entry.source,entry.sentence,entry.topic,entry.pageIndex,entry.listName)
     db.execSQL("UPDATE academy_inbox SET priority=max(priority,?),at=min(at,?),label=CASE WHEN label='' THEN ? ELSE label END WHERE id=?",arrayOf(entry.priority,entry.at,entry.label,key))
     db.delete("academy_inbox","id=? AND word IS NULL",arrayOf(entry.key))
 }
-internal data class InboxWord(val key:String,val id:String?,val name:String,val source:String,val sentence:String,val topic:String,val at:Long,
-    val priority:Int,val label:String,val archived:Boolean,val status:String,val level:String)
-internal fun StudyRepository.inbox()=db.rows("""SELECT i.*,a.grade,c.state,w.level FROM academy_inbox i LEFT JOIN assessment a ON a.word=i.word
-    LEFT JOIN active_card c ON c.word=i.word LEFT JOIN word w ON w.id=i.word ORDER BY priority DESC,i.at DESC,i.id"""){c->
+internal fun StudyRepository.deferInbox(keys:Collection<String>,untilDay:String)=db.tx {
+    if (untilDay.isNotBlank()) LocalDate.parse(untilDay)
+    for (k in keys) db.execSQL("UPDATE academy_inbox SET deferred_until=? WHERE id=?", arrayOf(untilDay, k))
+}
+internal fun StudyRepository.setInboxList(key:String,listName:String)=db.tx {
+    db.execSQL("UPDATE academy_inbox SET list_name=? WHERE id=?", arrayOf(listName.trim().ifBlank { "Inbox" }.take(40), key))
+}
+internal fun StudyRepository.exportInboxCsv(out:java.io.Writer){
+    fun esc(v:String)="\""+v.replace("\"","\"\"")+"\""
+    out.write("surface,lemma_id,status,level,list,passage,page,sentence,topic,label,deferred_until\r\n")
+    for (w in inbox()) {
+        out.write(listOf(
+            w.name, w.id.orEmpty(), w.status, w.level, w.listName, w.source,
+            if (w.pageIndex >= 0) (w.pageIndex + 1).toString() else "",
+            w.sentence, w.topic, w.label, w.deferredUntil
+        ).joinToString(",", transform = ::esc) + "\r\n")
+    }
+    out.flush()
+}
+internal data class InboxWord(
+    val key:String,val id:String?,val name:String,val source:String,val sentence:String,val topic:String,val at:Long,
+    val priority:Int,val label:String,val archived:Boolean,val status:String,val level:String,
+    val pageIndex:Int=-1,val listName:String="Inbox",val deferredUntil:String="",
+)
+internal fun StudyRepository.inbox()=db.rows("""SELECT i.id,i.word,i.surface,i.passage,i.sentence,i.topic,i.at,i.priority,i.label,i.archived,
+    a.grade,c.state,w.level,coalesce(i.page_index,-1),coalesce(i.list_name,'Inbox'),coalesce(i.deferred_until,'')
+    FROM academy_inbox i LEFT JOIN assessment a ON a.word=i.word
+    LEFT JOIN active_card c ON c.word=i.word LEFT JOIN word w ON w.id=i.word ORDER BY i.priority DESC,i.at DESC,i.id"""){c->
     InboxWord(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getLong(6),c.getInt(7),c.getString(8),c.getInt(9)!=0,
-        when{c.getInt(9)!=0->"Archived";c.getString(11)=="REVIEW"->"FSRS review";!c.isNull(11)->"Learning";c.getInt(10)==4->"Known";c.getInt(10)>0->"Selected";else->"Collected"},c.getString(12).orEmpty())
+        when{c.getInt(9)!=0->"Archived";c.getString(11)=="REVIEW"->"FSRS review";!c.isNull(11)->"Learning";c.getInt(10)==4->"Known";c.getInt(10)>0->"Selected";else->"Collected"},
+        c.getString(12).orEmpty(), c.getInt(13), c.getString(14).ifBlank{"Inbox"}, c.getString(15).orEmpty())
 }
 internal fun StudyRepository.enqueue(ids:Collection<String>,start:Boolean=false):String?=db.tx {
     if(start && session()!=null)return@tx "Resume or finish your current vocabulary session first."
@@ -95,6 +141,9 @@ internal fun StudyRepository.advanceAcademy(a:AcademyActivity,expected:Round)=db
         record(Evidence(r.id,a.skill,a.mode,a.item,a.level,a.questions.size,correct,start=r.started,
             grammar=a.item.takeIf{a.skill=="Grammar"},kind=if(a.mode=="Assessment")"topic assessment" else "practice",version=a.version),
             if(delayed)awardKey+"/retrieval/"+day() else awardKey,amount,"Completed "+a.mode.lowercase(Locale.ENGLISH)+" · "+correct+"/"+a.questions.size+" · "+a.level)
+        if (a.skill == "Grammar" && a.mode in listOf("Assessment", "Delayed review")) {
+            advanceGrammarRecall(a.item, ratio >= MasteryRules().test, correct, a.questions.size, LocalDate.parse(day()))
+        }
         j.put("finished",true)
     }
     set("academy.round."+a.key,j.toString())

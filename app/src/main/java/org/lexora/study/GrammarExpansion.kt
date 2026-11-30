@@ -35,56 +35,80 @@ internal data class GrammarCatalog(
 
 internal fun loadGrammarCatalog(context: Context): GrammarCatalog {
     val baseLessons = baseTsvLessons(context)
-    val raw = context.assets.open("academy-grammar-v61.json").bufferedReader().use { it.readText() }
-    val root = JSONObject(raw)
-    val arr = root.getJSONArray("topics")
     val guides = linkedMapOf<String, GrammarGuide>()
     val addedLessons = mutableListOf<Lesson>()
-    for (i in 0 until arr.length()) {
-        val t = arr.getJSONObject(i)
-        val id = t.getString("id")
-        val isNew = t.optBoolean("isNew", false)
-        val extraArr = t.getJSONArray("extraExercises")
-        val extra = List(extraArr.length()) { idx ->
-            val q = extraArr.getJSONObject(idx)
-            AcademyQuestion(
-                type = q.getString("type"),
-                text = q.getString("prompt"),
-                key = q.getString("key"),
-                distractors = q.getJSONArray("choices").strings(),
-                why = q.getString("why"),
-            )
-        }
-        val guide = GrammarGuide(
-            id = id,
-            isNew = isNew,
-            category = t.getString("category"),
-            whyItWorks = t.getString("whyItWorks"),
-            positiveExamples = t.getJSONArray("positiveExamples").strings(),
-            negativeExamples = t.getJSONArray("negativeExamples").strings(),
-            commonMistakes = t.getString("commonMistakes"),
-            context = t.getString("context"),
-            exceptions = t.getString("exceptions"),
-            comparison = t.getString("comparison"),
-            relatedVocabTopics = t.getJSONArray("relatedVocabTopics").strings(),
-            extraExercises = extra,
-        )
-        guides[id] = guide
-        if (isNew) {
-            val tasks = extra.take(4)
-            addedLessons += Lesson(
+    for (assetName in listOf("academy-grammar-v61.json", "academy-grammar-focused.json")) {
+        val raw = context.assets.open(assetName).bufferedReader().use { it.readText() }
+        val root = JSONObject(raw)
+        val arr = root.getJSONArray("topics")
+        for (i in 0 until arr.length()) {
+            val t = arr.getJSONObject(i)
+            val id = t.getString("id")
+            val isNew = t.optBoolean("isNew", false)
+            val extraArr = t.getJSONArray("extraExercises")
+            val extra = List(extraArr.length()) { idx ->
+                val q = extraArr.getJSONObject(idx)
+                val alts = q.optJSONArray("alternatives")?.strings().orEmpty()
+                AcademyQuestion(
+                    type = q.getString("type"),
+                    text = q.getString("prompt"),
+                    key = q.getString("key"),
+                    distractors = q.getJSONArray("choices").strings(),
+                    why = q.getString("why"),
+                    alternatives = alts,
+                )
+            }
+            val guide = GrammarGuide(
                 id = id,
-                level = t.getString("level"),
-                title = t.getString("title"),
-                prerequisite = t.optString("prerequisite", ""),
-                explanation = t.getString("explanation"),
-                example = guide.positiveExamples.firstOrNull().orEmpty(),
-                mistake = guide.commonMistakes,
-                tasks = tasks,
+                isNew = isNew,
+                category = t.getString("category"),
+                whyItWorks = t.getString("whyItWorks"),
+                positiveExamples = t.getJSONArray("positiveExamples").strings(),
+                negativeExamples = t.getJSONArray("negativeExamples").strings(),
+                commonMistakes = t.getString("commonMistakes"),
+                context = t.getString("context"),
+                exceptions = t.getString("exceptions"),
+                comparison = t.getString("comparison"),
+                relatedVocabTopics = t.getJSONArray("relatedVocabTopics").strings(),
+                extraExercises = extra,
             )
+            guides[id] = guide
+            if (isNew) {
+                val tasks = extra.take(4)
+                addedLessons += Lesson(
+                    id = id,
+                    level = t.getString("level"),
+                    title = t.getString("title"),
+                    prerequisite = t.optString("prerequisite", ""),
+                    explanation = t.getString("explanation"),
+                    example = guide.positiveExamples.firstOrNull().orEmpty(),
+                    mistake = guide.commonMistakes,
+                    tasks = tasks,
+                )
+            }
         }
     }
     return GrammarCatalog(baseLessons + addedLessons, guides)
+}
+
+internal fun buildWeeklyCumulativeQuiz(
+    weekNumber: Int,
+    weekTopicIds: List<String>,
+    lessons: List<Lesson>,
+    guides: Map<String, GrammarGuide>,
+): AcademyActivity {
+    val byId = lessons.associateBy { it.id }
+    val pickedLessons = weekTopicIds.mapNotNull { byId[it] }.ifEmpty { lessons.take(3) }
+    val qs = pickedLessons.flatMap { l -> l.allQuestions(guides[l.id]).take(2) }.distinctBy { it.text }.take(8)
+    val level = pickedLessons.firstOrNull()?.level ?: "A1"
+    return AcademyActivity(
+        skill = "Grammar",
+        mode = "Weekly Revision",
+        item = "week-$weekNumber",
+        level = level,
+        questions = qs.ifEmpty { lessons.first().tasks.take(4) },
+        base = 35,
+    )
 }
 
 internal fun baseTsvLessons(context: Context): List<Lesson> =

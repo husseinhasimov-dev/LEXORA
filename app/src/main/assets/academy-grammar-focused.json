@@ -1,0 +1,869 @@
+{
+  "version": 1,
+  "topics": [
+    {
+      "id": "dative_pronouns",
+      "isNew": true,
+      "level": "A2",
+      "title": "Dative pronouns & common dative verbs",
+      "prerequisite": "dative",
+      "category": "Cases & Articles",
+      "explanation": "Personal pronouns change to mir, dir, ihm, ihr, ihm, uns, euch, ihnen/Ihnen in the dative. Verbs like helfen, danken, gefallen, gehören, and passen take a dative object.",
+      "whyItWorks": "German marks the beneficiary or experiencer with dative pronouns rather than prepositions like English 'to me' or 'for him'.",
+      "positiveExamples": [
+        "Kannst du mir morgen helfen? — Can you help me tomorrow?",
+        "Das neue Seminar gefällt ihr sehr gut. — She likes the new seminar a lot.",
+        "Ich danke Ihnen für die schnelle Antwort. — Thank you for the quick reply."
+      ],
+      "negativeExamples": [
+        "✗ Ich helfe dich gern. → ✓ Ich helfe dir gern.",
+        "✗ Das Buch gehört mich. → ✓ Das Buch gehört mir."
+      ],
+      "commonMistakes": "Using accusative pronouns (mich/dich/ihn) after dative verbs such as helfen, danken, or gefallen.",
+      "context": "Essential for daily campus interaction, polite emails, and expressing preferences (Es gefällt mir / Es schmeckt uns).",
+      "exceptions": "With 'gefallen' and 'schmecken', the thing liked is the nominative subject and the person is dative: 'Die Stadt gefällt mir'.",
+      "comparison": "Compare with Accusative Pronouns (mich/dich/ihn/sie/es) and Two-Object Patterns (Ich gebe es ihm).",
+      "relatedVocabTopics": [
+        "Everyday",
+        "University"
+      ],
+      "extraExercises": [
+        {
+          "type": "Case drill",
+          "prompt": "Kannst du ___ bei der Aufgabe helfen? (ich)",
+          "key": "mir",
+          "choices": [
+            "mich",
+            "mein",
+            "ich"
+          ],
+          "why": "'helfen' always requires dative: ich → mir."
+        },
+        {
+          "type": "Case drill",
+          "prompt": "Der Kurs gefällt ___ sehr gut. (sie, singular)",
+          "key": "ihr",
+          "choices": [
+            "sie",
+            "ihm",
+            "ihnen"
+          ],
+          "why": "Dative of feminine singular 'sie' is 'ihr'."
+        },
+        {
+          "type": "Fill in the blank",
+          "prompt": "Wir danken ___ für Ihre Hilfe. (Sie, formal)",
+          "key": "Ihnen",
+          "choices": [],
+          "why": "Formal 'Sie' becomes capitalized 'Ihnen' in the dative.",
+          "alternatives": [
+            "ihnen"
+          ]
+        },
+        {
+          "type": "Sentence correction",
+          "prompt": "Correct the pronoun: Das rote Fahrrad gehört mich.",
+          "key": "Das rote Fahrrad gehört mir",
+          "choices": [],
+          "why": "'gehören' governs the dative case: mich → mir."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "Which verb ALWAYS takes a dative object?",
+          "key": "helfen",
+          "choices": [
+            "sehen",
+            "kaufen",
+            "besuchen"
+          ],
+          "why": "'helfen' takes dative; sehen, kaufen, and besuchen take accusative."
+        },
+        {
+          "type": "Grammar in reading context",
+          "prompt": "Context: 'Der Film hat ___ gar nicht gefallen.' (wir)",
+          "key": "uns",
+          "choices": [
+            "wir",
+            "unser",
+            "euch"
+          ],
+          "why": "Dative of 'wir' is 'uns'."
+        }
+      ]
+    },
+    {
+      "id": "perfekt_aux",
+      "isNew": true,
+      "level": "A2",
+      "title": "Perfekt: haben vs sein & irregular participles",
+      "prerequisite": "perfekt",
+      "category": "Verbs & Tenses",
+      "explanation": "Most verbs form the Perfekt with haben, while verbs of motion from A to B (gehen, fahren, fliegen), change of state (aufwachen, wachsen), and sein/bleiben/werden use sein.",
+      "whyItWorks": "Choosing the right auxiliary distinguishes actions (haben) from movement or state transitions (sein), and irregular participles often end in -en with a vowel change.",
+      "positiveExamples": [
+        "Wir sind um acht Uhr am Bahnhof angekommen. — We arrived at the station at eight.",
+        "Sie hat das Buch schon gelesen. — She has already read the book.",
+        "Er ist drei Tage in Köln geblieben. — He stayed in Cologne for three days."
+      ],
+      "negativeExamples": [
+        "✗ Ich habe nach Berlin gefahren. → ✓ Ich bin nach Berlin gefahren.",
+        "✗ Er hat lange geblieben. → ✓ Er ist lange geblieben."
+      ],
+      "commonMistakes": "Using 'haben' with 'bleiben', 'passieren', or movement verbs like 'gehen/fahren/ankommen', or putting ge- on inseparable prefixes (verstehen → verstanden, not geverstanden).",
+      "context": "Default spoken past tense across German and frequent in personal narratives and emails.",
+      "exceptions": "Verbs with inseparable prefixes (be-, emp-, ent-, er-, ge-, miss-, ver-, zer-) and verbs ending in -ieren NEVER add ge- (besucht, verstanden, studiert).",
+      "comparison": "Compare with Präteritum (narrative written past) and Separable Verbs (aufgestanden, eingekauft).",
+      "relatedVocabTopics": [
+        "Everyday",
+        "Travel"
+      ],
+      "extraExercises": [
+        {
+          "type": "Multiple choice",
+          "prompt": "Choose the auxiliary: Gestern ___ wir früh nach München gefahren.",
+          "key": "sind",
+          "choices": [
+            "haben",
+            "hatten",
+            "waren"
+          ],
+          "why": "'fahren' expresses directed movement, so it takes 'sein' → wir sind gefahren."
+        },
+        {
+          "type": "Fill in the blank",
+          "prompt": "Complete with the past participle of 'bleiben': Sie ist gestern zu Hause ___.",
+          "key": "geblieben",
+          "choices": [],
+          "why": "'bleiben' takes 'sein' and has the irregular participle 'geblieben'."
+        },
+        {
+          "type": "Verb conjugation",
+          "prompt": "Past participle of 'verstehen': Hast du die Frage ___?",
+          "key": "verstanden",
+          "choices": [
+            "geverstanden",
+            "versteht",
+            "verstand"
+          ],
+          "why": "Inseparable prefix 'ver-' takes NO 'ge-': verstanden."
+        },
+        {
+          "type": "Verb conjugation",
+          "prompt": "Past participle of 'anrufen': Er hat seine Schwester ___.",
+          "key": "angerufen",
+          "choices": [
+            "geanrufen",
+            "anrufte",
+            "angeruft"
+          ],
+          "why": "Separable 'anrufen' inserts -ge- between prefix and stem: angerufen."
+        },
+        {
+          "type": "Sentence correction",
+          "prompt": "Correct the auxiliary: Der Zug hat um neun Uhr angekommen.",
+          "key": "Der Zug ist um neun Uhr angekommen",
+          "choices": [],
+          "why": "'ankommen' signals arrival/movement and requires 'sein' (ist angekommen)."
+        },
+        {
+          "type": "Grammar transformation",
+          "prompt": "Put into Perfekt: Ich trinke einen Kaffee.",
+          "key": "Ich habe einen Kaffee getrunken",
+          "choices": [],
+          "why": "'trinken' takes 'haben' and irregular participle 'getrunken'."
+        }
+      ]
+    },
+    {
+      "id": "adverb_connectors",
+      "isNew": true,
+      "level": "A2",
+      "title": "Connectors: deshalb, trotzdem, außerdem",
+      "prerequisite": "subordinate",
+      "category": "Connectors & Syntax",
+      "explanation": "Linking adverbs like deshalb (therefore), trotzdem (nevertheless), außerdem (moreover), and danach (afterward) stand in Position 1 of a main clause and trigger verb-subject inversion.",
+      "whyItWorks": "Unlike subordinating conjunctions (weil/obwohl), linking adverbs do NOT send the verb to the end—they occupy Position 1 so the conjugated verb immediately follows in Position 2.",
+      "positiveExamples": [
+        "Es regnet stark. Deshalb nehmen wir die Straßenbahn. — It is raining hard. Therefore we take the tram.",
+        "Der Text ist schwer. Trotzdem versteht sie die Hauptidee. — The text is hard. Nevertheless she understands the main idea."
+      ],
+      "negativeExamples": [
+        "✗ Es regnet. Deshalb wir nehmen den Bus. → ✓ Es regnet. Deshalb nehmen wir den Bus."
+      ],
+      "commonMistakes": "Forgetting subject-verb inversion after 'deshalb', 'trotzdem', or 'außerdem', or mistakenly sending the verb to the very end.",
+      "context": "Key tools for clear paragraph flow in B1–B2 reading comprehension and structured writing.",
+      "exceptions": "These adverbs can also sit inside the middle field after the verb: 'Wir nehmen deshalb die Straßenbahn.'",
+      "comparison": "Compare with Subordinating Conjunctions (weil/obwohl → verb at end) and Position-0 Coordinators (denn/aber → normal order).",
+      "relatedVocabTopics": [
+        "Academic",
+        "Everyday"
+      ],
+      "extraExercises": [
+        {
+          "type": "Word order",
+          "prompt": "Order after deshalb: ich / lerne / heute / deshalb / früh",
+          "key": "Deshalb lerne ich heute früh",
+          "choices": [],
+          "why": "Position 1 'Deshalb' is immediately followed by the verb 'lerne' in Position 2.",
+          "alternatives": [
+            "Deshalb lerne ich früh heute"
+          ]
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "Er ist müde. ___ schreibt er die Zusammenfassung fertig.",
+          "key": "Trotzdem",
+          "choices": [
+            "Deshalb",
+            "Weil",
+            "Denn"
+          ],
+          "why": "'Trotzdem' expresses contrast ('nevertheless') in Position 1."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "Die Bibliothek schließt bald. ___ drucke ich den Artikel jetzt aus.",
+          "key": "Deshalb",
+          "choices": [
+            "Trotzdem",
+            "Obwohl",
+            "Aber"
+          ],
+          "why": "'Deshalb' expresses consequence ('therefore') with V2 inversion."
+        },
+        {
+          "type": "Sentence correction",
+          "prompt": "Correct word order: Sie hat wenig Zeit. Außerdem sie arbeitet abends.",
+          "key": "Sie hat wenig Zeit. Außerdem arbeitet sie abends",
+          "choices": [],
+          "why": "'Außerdem' fills Position 1, so the verb 'arbeitet' must come second."
+        },
+        {
+          "type": "Fill in the blank",
+          "prompt": "Complete with 'außerdem' or 'trotzdem': Der Kurs ist kostenlos. ___ gibt es gute Materialien.",
+          "key": "Außerdem",
+          "choices": [],
+          "why": "'Außerdem' adds supporting information ('moreover / in addition')."
+        },
+        {
+          "type": "Grammar in reading context",
+          "prompt": "Context: 'Die Miete steigt. ___ sucht das Team nach einer neuen Lösung.' (consequence)",
+          "key": "Deshalb",
+          "choices": [
+            "Obwohl",
+            "Trotzdem",
+            "Sondern"
+          ],
+          "why": "'Deshalb' links a cause to its logical consequence."
+        }
+      ]
+    },
+    {
+      "id": "temporal_clauses",
+      "isNew": true,
+      "level": "B1",
+      "title": "Temporal clauses: bevor, nachdem, während, bis, sobald",
+      "prerequisite": "temporal",
+      "category": "Connectors & Syntax",
+      "explanation": "Subordinating temporal conjunctions order events in time and send the finite verb to the end: bevor (before), nachdem (after, with tense shift), während (while), bis (until), sobald (as soon as).",
+      "whyItWorks": "In German, 'nachdem' requires a tense step backward: if the main clause is Present, the nachdem-clause uses Perfekt; if the main clause is Past, the nachdem-clause uses Plusquamperfekt.",
+      "positiveExamples": [
+        "Bevor der Kurs beginnt, prüft sie ihre Notizen. — Before the course starts, she checks her notes.",
+        "Nachdem er das Buch gelesen hatte, schrieb er eine Kritik. — After he had read the book, he wrote a review."
+      ],
+      "negativeExamples": [
+        "✗ Nachdem ich aß, ging ich los. → ✓ Nachdem ich gegessen hatte, ging ich los."
+      ],
+      "commonMistakes": "Using the exact same tense in both clauses with 'nachdem', or confusing the preposition 'vor/nach' (noun) with the conjunction 'bevor/nachdem' (full clause with verb).",
+      "context": "Frequent in academic process descriptions, historical narratives, and chronological TestDaF reading questions.",
+      "exceptions": "'während' can act BOTH as a subordinating conjunction (während er liest) and as a genitive preposition (während des Kurses).",
+      "comparison": "Compare with als/wenn/seitdem and Time Prepositions (vor/nach/seit).",
+      "relatedVocabTopics": [
+        "Science",
+        "History"
+      ],
+      "extraExercises": [
+        {
+          "type": "Multiple choice",
+          "prompt": "___ die Prüfung anfängt, schalten alle das Handy aus.",
+          "key": "Bevor",
+          "choices": [
+            "Vor",
+            "Nachdem",
+            "Seitdem"
+          ],
+          "why": "Use the conjunction 'Bevor' before a full clause with a conjugated verb."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "Nachdem die Gruppe die Daten ausgewertet ___, veröffentlichte sie den Bericht.",
+          "key": "hatte",
+          "choices": [
+            "hat",
+            "wird",
+            "war"
+          ],
+          "why": "Past main clause ('veröffentlichte') pairs with Plusquamperfekt ('hatte ausgewertet') after 'nachdem'."
+        },
+        {
+          "type": "Fill in the blank",
+          "prompt": "Choose 'während' or 'bis': Wir warten am Eingang, ___ der Regen aufhört.",
+          "key": "bis",
+          "choices": [],
+          "why": "'bis' marks the endpoint of waiting ('until')."
+        },
+        {
+          "type": "Word order",
+          "prompt": "Order after sobald: wir / ankommen / am Bahnhof",
+          "key": "sobald wir am Bahnhof ankommen",
+          "choices": [],
+          "why": "Subordinating 'sobald' puts the conjugated verb 'ankommen' at the end."
+        },
+        {
+          "type": "Sentence correction",
+          "prompt": "Correct the conjunction: Vor ich zur Uni gehe, trinke ich Tee.",
+          "key": "Bevor ich zur Uni gehe, trinke ich Tee",
+          "choices": [],
+          "why": "'Vor' is a preposition for nouns; use 'Bevor' before a clause."
+        },
+        {
+          "type": "Grammar in reading context",
+          "prompt": "Context: '___ eine Person die Temperatur misst, notiert die zweite den Schatten.' (simultaneous)",
+          "key": "Während",
+          "choices": [
+            "Nachdem",
+            "Bevor",
+            "Bis"
+          ],
+          "why": "'Während' expresses two simultaneous actions."
+        }
+      ]
+    },
+    {
+      "id": "infinitive_clauses",
+      "isNew": true,
+      "level": "B1",
+      "title": "ohne ... zu, anstatt ... zu, and um ... zu vs damit",
+      "prerequisite": "purpose",
+      "category": "Connectors & Syntax",
+      "explanation": "Use um ... zu (in order to), ohne ... zu (without -ing), and anstatt ... zu (instead of -ing) when both clauses share the SAME subject. When subjects differ, use damit, ohne dass, or anstatt dass.",
+      "whyItWorks": "Infinitive clauses keep academic prose compact by omitting a repeated subject, while dass-clauses explicitly introduce a second subject.",
+      "positiveExamples": [
+        "Sie korrigiert den Text, ohne ein Wörterbuch zu benutzen. — She corrects the text without using a dictionary.",
+        "Anstatt ein neues Gerät zu kaufen, repariert er das alte. — Instead of buying a new device, he repairs the old one."
+      ],
+      "negativeExamples": [
+        "✗ Er ging weg, ohne er sich verabschiedete. → ✓ Er ging weg, ohne sich zu verabschieden."
+      ],
+      "commonMistakes": "Using 'ohne ... zu' when the two clauses have different subjects (requires 'ohne dass'), or placing 'zu' before a separable prefix instead of inside it ('aufzumachen').",
+      "context": "Very common in B1–B2 analytical articles explaining alternatives, omissions, and goals.",
+      "exceptions": "Always place a comma before um/ohne/anstatt ... zu infinitive clauses in standard German spelling.",
+      "comparison": "Compare with Infinitives with zu and Purpose Clauses (um ... zu vs damit).",
+      "relatedVocabTopics": [
+        "Academic",
+        "Economics"
+      ],
+      "extraExercises": [
+        {
+          "type": "Multiple choice",
+          "prompt": "Er verließ den Raum, ___ ein Wort zu sagen.",
+          "key": "ohne",
+          "choices": [
+            "um",
+            "damit",
+            "obwohl"
+          ],
+          "why": "'ohne ... zu' expresses 'without saying a word' with the same subject."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "___ ein Taxi zu nehmen, gingen die Studierenden zu Fuß.",
+          "key": "Anstatt",
+          "choices": [
+            "Ohne",
+            "Damit",
+            "Weil"
+          ],
+          "why": "'Anstatt ... zu' expresses an alternative ('instead of taking')."
+        },
+        {
+          "type": "Fill in the blank",
+          "prompt": "Complete (same subject, separable verb 'aufgeben'): Sie lernt weiter, ohne ___.",
+          "key": "aufzugeben",
+          "choices": [],
+          "why": "Separable 'aufgeben' inserts 'zu' between prefix and stem: aufzugeben."
+        },
+        {
+          "type": "Sentence correction",
+          "prompt": "Fix the different-subject error: Ich spreche deutlich, um alle mich verstehen.",
+          "key": "Ich spreche deutlich, damit alle mich verstehen",
+          "choices": [],
+          "why": "Different subjects ('ich' vs 'alle') require 'damit', not 'um ... zu'."
+        },
+        {
+          "type": "Grammar transformation",
+          "prompt": "Combine with 'ohne ... zu': Er gab die Arbeit ab. Er prüfte die Zahlen nicht.",
+          "key": "Er gab die Arbeit ab, ohne die Zahlen zu prüfen",
+          "choices": [],
+          "why": "Shared subject 'er' allows concise 'ohne ... zu prüfen'."
+        },
+        {
+          "type": "Grammar in reading context",
+          "prompt": "Context: 'Sie reparieren den Toaster, ___ einen neuen zu kaufen.' (instead of)",
+          "key": "anstatt",
+          "choices": [
+            "ohne",
+            "um",
+            "damit"
+          ],
+          "why": "'anstatt ... zu kaufen' contrasts repairing with buying a new one.",
+          "alternatives": [
+            "statt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "causal_contrast",
+      "isNew": true,
+      "level": "B1",
+      "title": "Causal & concessive contrast: weil / denn / deshalb & obwohl / trotzdem",
+      "prerequisite": "connectors",
+      "category": "Connectors & Syntax",
+      "explanation": "German offers three syntax slots for the same logical link: Position 0 (denn / aber → normal V2), Position 1 adverb (deshalb / trotzdem / dennoch → inverted V2), and Subordinator (weil / obwohl → verb final).",
+      "whyItWorks": "Recognizing which grammatical slot a connector occupies lets you parse long German sentences accurately and pick the right verb position every time.",
+      "positiveExamples": [
+        "Wir bleiben hier, weil der Zug ausfällt. / ..., denn der Zug fällt aus. / Der Zug fällt aus; deshalb bleiben wir hier.",
+        "Obwohl die Daten klein sind, ist der Trend klar. / Die Daten sind klein; dennoch ist der Trend klar."
+      ],
+      "negativeExamples": [
+        "✗ Wir bleiben, denn der Zug ausfällt. → ✓ Wir bleiben, denn der Zug fällt aus."
+      ],
+      "commonMistakes": "Putting the verb at the end after 'denn' (treating it like 'weil') or failing to invert after 'dennoch'/'trotzdem'.",
+      "context": "Core B1–B2 discourse skill for both reading arguments and writing cohesive essays.",
+      "exceptions": "'dennoch' is slightly more formal than 'trotzdem' and is very common in academic German and TestDaF texts.",
+      "comparison": "Compare with Qualifying an Argument (zwar ... aber, einerseits ... andererseits).",
+      "relatedVocabTopics": [
+        "Academic",
+        "Politics"
+      ],
+      "extraExercises": [
+        {
+          "type": "Multiple choice",
+          "prompt": "Ich kaufe das Ticket früh, ___ die Preise morgen steigen.",
+          "key": "weil",
+          "choices": [
+            "denn",
+            "deshalb",
+            "trotzdem"
+          ],
+          "why": "Verb 'steigen' is at the end, requiring subordinating 'weil'."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "Ich kaufe das Ticket früh, ___ die Preise steigen morgen.",
+          "key": "denn",
+          "choices": [
+            "weil",
+            "obwohl",
+            "dass"
+          ],
+          "why": "Verb 'steigen' stays in Position 2 after subject, matching Position-0 'denn'."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "Die Methode ist aufwendig. ___ liefert sie genaue Werte.",
+          "key": "Dennoch",
+          "choices": [
+            "Obwohl",
+            "Weil",
+            "Denn"
+          ],
+          "why": "Verb 'liefert' immediately follows Position 1 → linking adverb 'Dennoch'."
+        },
+        {
+          "type": "Sentence correction",
+          "prompt": "Fix verb order after 'denn': Er kommt spät, denn der Bus im Stau steht.",
+          "key": "Er kommt spät, denn der Bus steht im Stau",
+          "choices": [],
+          "why": "'denn' stands in Position 0 and keeps normal V2 word order."
+        },
+        {
+          "type": "Grammar transformation",
+          "prompt": "Rewrite using 'obwohl': Es war kalt. Trotzdem gingen wir spazieren.",
+          "key": "Obwohl es kalt war, gingen wir spazieren",
+          "choices": [],
+          "why": "'Obwohl' sends 'war' to the end of the subordinate clause; the main clause starts with 'gingen'.",
+          "alternatives": [
+            "Wir gingen spazieren, obwohl es kalt war"
+          ]
+        },
+        {
+          "type": "Grammar in reading context",
+          "prompt": "Context: 'Die Studie hatte wenige Teilnehmer; ___ bestätigen andere Messungen das Ergebnis.' (nevertheless, formal)",
+          "key": "dennoch",
+          "choices": [
+            "weil",
+            "denn",
+            "obwohl"
+          ],
+          "why": "'dennoch' in Position 1 triggers verb-second inversion ('bestätigen').",
+          "alternatives": [
+            "trotzdem"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "passive_alternatives",
+      "isNew": true,
+      "level": "B2",
+      "title": "Passive alternatives: man, sein + zu, sich lassen, -bar",
+      "prerequisite": "advpassive",
+      "category": "Academic Style",
+      "explanation": "Academic German frequently avoids heavy 'werden'-passives by using impersonal 'man', 'sein + zu + Infinitiv' (can/must be done), 'sich lassen + Infinitiv' (can be done), or adjectives ending in -bar/-lich.",
+      "whyItWorks": "These structures keep formal sentences sleek while encoding modality (possibility or necessity) directly into the verb phrase.",
+      "positiveExamples": [
+        "Das Risiko lässt sich besser einschätzen. — The risk can be assessed better.",
+        "Die Ergebnisse sind vorsichtig zu interpretieren. — The results must/should be interpreted cautiously.",
+        "Die Messung ist leicht reproduzierbar. — The measurement is easily reproducible."
+      ],
+      "negativeExamples": [
+        "✗ Das Problem lässt sich nicht zu lösen. → ✓ Das Problem lässt sich nicht lösen."
+      ],
+      "commonMistakes": "Adding 'zu' after 'sich lassen' (incorrect!) or missing whether 'sein + zu' conveys possibility ('ist leicht zu lösen' = can be solved) vs necessity ('ist sofort zu prüfen' = must be checked).",
+      "context": "High-frequency syntax in German university textbooks, laboratory reports, and Digital TestDaF Reading passages.",
+      "exceptions": "'sich lassen + Infinitiv' ALWAYS expresses possibility ('kann ... werden'), never obligation.",
+      "comparison": "Compare with Process Passive and Passive with Modals (muss geprüft werden).",
+      "relatedVocabTopics": [
+        "Academic",
+        "Science"
+      ],
+      "extraExercises": [
+        {
+          "type": "Multiple choice",
+          "prompt": "'Die Regel lässt sich leicht erklären.' What does this mean?",
+          "key": "Die Regel kann leicht erklärt werden",
+          "choices": [
+            "Die Regel muss erklärt werden",
+            "Die Regel erklärt sich selbst",
+            "Niemand erklärt die Regel"
+          ],
+          "why": "'sich lassen + Infinitiv' is a passive alternative expressing possibility ('kann ... werden')."
+        },
+        {
+          "type": "Fill in the blank",
+          "prompt": "Complete with 'sein + zu': Diese Frage ___ nicht einfach ___ beantworten. (ist ... zu)",
+          "key": "ist ... zu",
+          "choices": [
+            "wird ... zu",
+            "lässt ... zu",
+            "hat ... zu"
+          ],
+          "why": "'ist nicht einfach zu beantworten' = kann nicht einfach beantwortet werden."
+        },
+        {
+          "type": "Sentence correction",
+          "prompt": "Remove the incorrect word: Die Daten lassen sich schnell zu vergleichen.",
+          "key": "Die Daten lassen sich schnell vergleichen",
+          "choices": [],
+          "why": "'sich lassen' takes a bare infinitive WITHOUT 'zu'."
+        },
+        {
+          "type": "Grammar transformation",
+          "prompt": "Rewrite with 'sich lassen': Der Fehler kann leicht behoben werden.",
+          "key": "Der Fehler lässt sich leicht beheben",
+          "choices": [],
+          "why": "Replace 'kann ... behoben werden' with 'lässt sich ... beheben'."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "Which adjective acts as a passive alternative for 'kann gemessen werden'?",
+          "key": "messbar",
+          "choices": [
+            "messend",
+            "gemessen",
+            "messen"
+          ],
+          "why": "Adjectives in '-bar' express passive possibility ('measurable')."
+        },
+        {
+          "type": "Grammar in reading context",
+          "prompt": "Context: 'Wenn die Miete feststeht, ___ sich das Risiko besser einschätzen.'",
+          "key": "lässt",
+          "choices": [
+            "wird",
+            "ist",
+            "hat"
+          ],
+          "why": "Singular subject 'das Risiko' takes 'lässt sich einschätzen'."
+        }
+      ]
+    },
+    {
+      "id": "rel_prep",
+      "isNew": true,
+      "level": "B2",
+      "title": "Prepositional & genitive relative clauses (mit dem, dessen, deren)",
+      "prerequisite": "relative",
+      "category": "Connectors & Syntax",
+      "explanation": "When the verb in a relative clause requires a preposition, place that preposition directly before the relative pronoun (das Projekt, an dem wir arbeiten). For possession ('whose'), use genitive dessen (masc/neut) or deren (fem/plural).",
+      "whyItWorks": "The antecedent determines gender/number of the relative pronoun, while the preposition or possessive role inside the relative clause determines its case.",
+      "positiveExamples": [
+        "Die Studie, auf die sich der Autor bezieht, erschien 2024. — The study that the author refers to appeared in 2024.",
+        "Das ist die Forscherin, deren Methode wir verwenden. — That is the researcher whose method we use."
+      ],
+      "negativeExamples": [
+        "✗ Der Kurs, ich warte auf den... → ✓ Der Kurs, auf den ich warte..."
+      ],
+      "commonMistakes": "Leaving the preposition at the end (English transfer) or confusing 'dessen' (masculine/neuter owner) with 'deren' (feminine/plural owner).",
+      "context": "Indispensable for unpacking nested academic relative clauses in B2/TestDaF reading passages.",
+      "exceptions": "After a whole clause or indefinite pronoun (alles, etwas, nichts), use 'was' or 'wo(r)+preposition': 'etwas, worüber wir gesprochen haben'.",
+      "comparison": "Compare with Basic Relative Clauses (B1) and Da-/Wo- Compounds (A2).",
+      "relatedVocabTopics": [
+        "Academic",
+        "University"
+      ],
+      "extraExercises": [
+        {
+          "type": "Case drill",
+          "prompt": "Die Methode, mit ___ wir arbeiten, ist zuverlässig. (die Methode)",
+          "key": "der",
+          "choices": [
+            "die",
+            "dem",
+            "den"
+          ],
+          "why": "'mit' governs dative; feminine dative relative pronoun is 'der'."
+        },
+        {
+          "type": "Case drill",
+          "prompt": "Das ist der Student, ___ Arbeit ausgezeichnet wurde. (whose)",
+          "key": "dessen",
+          "choices": [
+            "deren",
+            "dem",
+            "den"
+          ],
+          "why": "Masculine singular antecedent ('der Student') takes genitive 'dessen'."
+        },
+        {
+          "type": "Case drill",
+          "prompt": "Die Studierenden, ___ Fragen unbeantwortet blieben, schrieben eine E-Mail. (whose)",
+          "key": "deren",
+          "choices": [
+            "dessen",
+            "denen",
+            "die"
+          ],
+          "why": "Plural antecedent ('die Studierenden') takes genitive 'deren'."
+        },
+        {
+          "type": "Fill in the blank",
+          "prompt": "Complete with preposition + pronoun: Das Thema, ___ wir diskutieren (über + Akk, das Thema).",
+          "key": "über das",
+          "choices": [],
+          "why": "'diskutieren über + Akkusativ' with neuter 'das Thema' → 'über das'."
+        },
+        {
+          "type": "Sentence correction",
+          "prompt": "Fix the relative pronoun: Das ist das Einzige, das mich stört.",
+          "key": "Das ist das Einzige, was mich stört",
+          "choices": [],
+          "why": "After nominalized superlatives/indefinites ('das Einzige', 'alles', 'etwas'), use 'was'."
+        },
+        {
+          "type": "Grammar in reading context",
+          "prompt": "Context: 'Es gibt Anfragen, aus ___ alle Namen entfernt wurden.' (die Anfragen, Plural)",
+          "key": "denen",
+          "choices": [
+            "die",
+            "deren",
+            "dem"
+          ],
+          "why": "'aus' governs dative; plural dative relative pronoun is 'denen'."
+        }
+      ]
+    },
+    {
+      "id": "hedging_sources",
+      "isNew": true,
+      "level": "B2",
+      "title": "Academic hedging, source attribution & claim vs evidence",
+      "prerequisite": "konjunktiv1",
+      "category": "Academic Style",
+      "explanation": "Academic German carefully separates verified facts from hypotheses and cited claims using source markers (laut + Dat/Gen, zufolge, nach Angaben von) and hedging verbs (deutet darauf hin, legt nahe, dürfte, scheint ... zu).",
+      "whyItWorks": "Digital TestDaF Reading and Writing repeatedly test whether a reader distinguishes an author's cautious hypothesis from an unproven overstatement or another researcher's claim.",
+      "positiveExamples": [
+        "Laut einer aktuellen Umfrage steigt der Bedarf an Studienplätzen. — According to a recent survey, demand for study places is rising.",
+        "Die Daten deuten darauf hin, dass der Effekt saisonal ist. — The data indicate that the effect is seasonal."
+      ],
+      "negativeExamples": [
+        "✗ Die Studie beweist 100%, dass ... (when the text only says 'legt nahe'). → ✓ Die Studie legt nahe, dass ..."
+      ],
+      "commonMistakes": "Treating hedged phrasing ('könnte', 'legt nahe', 'laut Bericht') as absolute certainty, or placing 'zufolge' before instead of after the noun ('dem Bericht zufolge').",
+      "context": "High-yield TestDaF Reading skill for inference, author stance, and summary-error detection tasks.",
+      "exceptions": "'laut' stands BEFORE the noun (laut dem Bericht / laut Bericht), whereas 'zufolge' normally stands AFTER a dative noun (dem Bericht zufolge).",
+      "comparison": "Compare with Reported Speech (Konjunktiv I) and Subjective Modal Verbs (dürfte / soll / will).",
+      "relatedVocabTopics": [
+        "Academic",
+        "Science"
+      ],
+      "extraExercises": [
+        {
+          "type": "Multiple choice",
+          "prompt": "Which phrase places the preposition AFTER the noun?",
+          "key": "dem Bericht zufolge",
+          "choices": [
+            "zufolge dem Bericht",
+            "dem Bericht laut",
+            "nach dem Bericht zufolge"
+          ],
+          "why": "'zufolge' follows a dative noun phrase: 'dem Bericht zufolge'."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "'Die Zahlen deuten darauf hin, dass die Maßnahme wirkt.' What is the strength of this claim?",
+          "key": "Cautious indication supported by data",
+          "choices": [
+            "Absolute proof beyond doubt",
+            "Complete refutation",
+            "Personal rumor"
+          ],
+          "why": "'darauf hindeuten' hedges a claim as an evidence-based indication, not absolute proof."
+        },
+        {
+          "type": "Fill in the blank",
+          "prompt": "Complete the source marker: ___ Angaben der Hochschule stieg die Zahl um 8%.",
+          "key": "Nach",
+          "choices": [],
+          "why": "'Nach Angaben + Genitiv' is a standard academic attribution phrase.",
+          "alternatives": [
+            "Laut"
+          ]
+        },
+        {
+          "type": "Sentence correction",
+          "prompt": "Fix the position of 'zufolge': Zufolge der Studie verbessert Schlaf das Gedächtnis.",
+          "key": "Der Studie zufolge verbessert Schlaf das Gedächtnis",
+          "choices": [],
+          "why": "'zufolge' follows the dative noun: 'Der Studie zufolge'."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "Which verb expresses cautious inference rather than certainty?",
+          "key": "legt nahe",
+          "choices": [
+            "beweist endgültig",
+            "garantiert",
+            "widerlegt völlig"
+          ],
+          "why": "'nahelegen' means 'to suggest / point toward'."
+        },
+        {
+          "type": "Grammar in reading context",
+          "prompt": "Context: 'Eine hohe Zahl allein ___ noch nicht für eine Entscheidung aus.' (suffice)",
+          "key": "reicht",
+          "choices": [
+            "beweist",
+            "behauptet",
+            "zwingt"
+          ],
+          "why": "'ausreichen für' expresses sufficiency of evidence."
+        }
+      ]
+    },
+    {
+      "id": "testdaf_reading_syntax",
+      "isNew": true,
+      "level": "B2",
+      "title": "Digital TestDaF reading cohesion, gap-text & ordering cues",
+      "prerequisite": "argument",
+      "category": "Academic Style",
+      "explanation": "Cohesive devices—demonstrative pronouns (dieser, solcher), adverbs (dabei, dagegen, anschließend, erst dann), and noun recurrence—signal exact sentence order, gap-text fits, and summary accuracy.",
+      "whyItWorks": "Digital TestDaF reading tasks (Lückentext, Textteile ordnen, Zusammenfassung prüfen) rely on grammatical reference across sentence boundaries rather than isolated word translation.",
+      "positiveExamples": [
+        "Zunächst misst das Team die Werte. Anschließend vergleicht es beide Gruppen. — First the team measures values. Afterward it compares both groups.",
+        "Diese Grenze ist wichtig: ... — 'Diese Grenze' refers directly back to a limit named in the previous sentence."
+      ],
+      "negativeExamples": [
+        "✗ Putting 'Anschließend...' BEFORE 'Zunächst...' when ordering paragraphs."
+      ],
+      "commonMistakes": "Picking a gap-text word by meaning alone while ignoring grammatical gender/case agreement or logical direction ('dagegen' = contrast vs 'daher' = consequence).",
+      "context": "Directly builds analytical habits for B2/academic German reading without claiming official TestDaF certification.",
+      "exceptions": "Always check BOTH meaning and morphosyntax (case, gender, singular/plural, verb valency) when checking a gap or summary sentence.",
+      "comparison": "Compare with Causal & Concessive Contrast and Qualifying an Argument.",
+      "relatedVocabTopics": [
+        "Academic",
+        "University"
+      ],
+      "extraExercises": [
+        {
+          "type": "Multiple choice",
+          "prompt": "A paragraph starts with 'Diese Einschränkung erklärt...'. What MUST appear right before it?",
+          "key": "A sentence naming a limitation",
+          "choices": [
+            "A brand-new unrelated topic",
+            "A final bibliography",
+            "An opening greeting"
+          ],
+          "why": "Demonstrative 'Diese Einschränkung' points back to a previously mentioned limitation."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "Which sequence of discourse markers follows chronological order?",
+          "key": "Zunächst → Anschließend → Schließlich",
+          "choices": [
+            "Schließlich → Zunächst → Anschließend",
+            "Anschließend → Zunächst → Zuerst",
+            "Dagegen → Deshalb → Zunächst"
+          ],
+          "why": "'Zunächst' (first) → 'Anschließend' (next) → 'Schließlich' (finally)."
+        },
+        {
+          "type": "Multiple choice",
+          "prompt": "In a summary-check task, the text says 'manche Gäste', while the summary says 'alle Gäste'. This is:",
+          "key": "An overgeneralization error",
+          "choices": [
+            "An exact paraphrase",
+            "A stylistic improvement",
+            "A neutral synonym"
+          ],
+          "why": "Replacing a hedged quantifier ('manche') with an absolute ('alle') distorts the claim."
+        },
+        {
+          "type": "Fill in the blank",
+          "prompt": "Contrast two results: Vor der Ausgabe geht es schneller, an der Kasse staut es sich ___ häufiger. (on the other hand)",
+          "key": "dagegen",
+          "choices": [],
+          "why": "'dagegen' signals direct contrast between two parallel facts.",
+          "alternatives": [
+            "hingegen",
+            "jedoch"
+          ]
+        },
+        {
+          "type": "Word order",
+          "prompt": "Order the cohesive sentence: erst / dann / beginnt / der / Vergleich",
+          "key": "Erst dann beginnt der Vergleich",
+          "choices": [],
+          "why": "Time phrase 'Erst dann' in Position 1 triggers verb-second 'beginnt'."
+        },
+        {
+          "type": "Grammar in reading context",
+          "prompt": "Context: 'Die erste Gruppe beginnt mit Schritten. ___ nennt die zweite sofort ein Ergebnis.' (contrast)",
+          "key": "Dagegen",
+          "choices": [
+            "Deshalb",
+            "Anschließend",
+            "Somit"
+          ],
+          "why": "'Dagegen' contrasts the two groups' approaches.",
+          "alternatives": [
+            "Hingegen"
+          ]
+        }
+      ]
+    }
+  ]
+}

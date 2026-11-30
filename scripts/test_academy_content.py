@@ -54,10 +54,25 @@ class AcademyContent(unittest.TestCase):
             self.assertEqual(len(set(row[7::2])),4,row[0])
         self.assertEqual(collections.Counter(l[1] for l in LESSONS),{"A1":13,"A2":10,"B1":8,"B2":7})
     def test_grammar_annotations_quote_the_passage(self):
-        ids={row[0] for row in LESSONS}
+        v61 = json.loads((ASSETS / "academy-grammar-v61.json").read_text(encoding="utf-8"))["topics"]
+        foc = json.loads((ASSETS / "academy-grammar-focused.json").read_text(encoding="utf-8"))["topics"]
+        ids={row[0] for row in LESSONS} | {t["id"] for t in v61} | {t["id"] for t in foc}
         for r in READINGS:
             self.assertIn(r["grammar"],ids)
             self.assertIn(r["quote"],r["text"],r["id"])
+    def test_190_day_syllabus_integrity(self):
+        syl = json.loads((ASSETS / "syllabus-190-days.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(syl["days"]), 190)
+        self.assertEqual([d["dayIndex"] for d in syl["days"]], list(range(1, 191)))
+        self.assertEqual(sum(1 for d in syl["days"] if d["isRestTemplate"]), 27)
+        self.assertEqual(sum(1 for d in syl["days"] if not d["isRestTemplate"]), 163)
+        v61 = json.loads((ASSETS / "academy-grammar-v61.json").read_text(encoding="utf-8"))["topics"]
+        foc = json.loads((ASSETS / "academy-grammar-focused.json").read_text(encoding="utf-8"))["topics"]
+        all_grammar = {row[0] for row in LESSONS} | {t["id"] for t in v61} | {t["id"] for t in foc}
+        self.assertEqual(len(all_grammar), 60)
+        for d in syl["days"]:
+            if d["grammarTopicId"]:
+                self.assertIn(d["grammarTopicId"], all_grammar, d["dayIndex"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

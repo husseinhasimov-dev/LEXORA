@@ -1,13 +1,15 @@
 package org.lexora.study
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.ClickableText
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import org.json.JSONObject
@@ -151,11 +153,25 @@ import org.json.JSONObject
     if(voice.passagePaused)TextButton({voice.resumePassage()}){Text("Resume from this sentence")}
 }
 @Composable private fun ReadPassage(x:Passage,shelf:ExploreShelf,vm:StudyModel){
-    val annotated=buildAnnotatedString{var cursor=0
+    val annotated=remember(x.id,x.marked,shelf){buildAnnotatedString{var cursor=0
         markedWord.findAll(x.marked).forEach{m->append(x.marked.substring(cursor,m.range.first));val w=shelf.byLemma.getValue(m.groupValues[1])
             pushStringAnnotation("word",w.id);withStyle(SpanStyle(color=mint,fontWeight=FontWeight.Bold)){append(w.lemma)};pop();cursor=m.range.last+1}
-        append(x.marked.substring(cursor))}
-    ClickableText(annotated,style=MaterialTheme.typography.bodyLarge.copy(color=MaterialTheme.colorScheme.onSurface)){i->annotated.getStringAnnotations("word",i,i).firstOrNull()?.let{vm.detail(it.item)}}
+        append(x.marked.substring(cursor))}}
+    var layout by remember(x.id){mutableStateOf<TextLayoutResult?>(null)}
+    val latestAnnotated by rememberUpdatedState(annotated)
+    key(x.id){
+        BasicText(
+            text=annotated,
+            style=MaterialTheme.typography.bodyLarge.copy(color=MaterialTheme.colorScheme.onSurface),
+            onTextLayout={layout=it},
+            modifier=Modifier.fillMaxWidth().pointerInput(x.id,annotated){
+                detectTapGestures{pos->
+                    val offset=layout?.getOffsetForPosition(pos)?:return@detectTapGestures
+                    latestAnnotated.getStringAnnotations("word",offset,offset).firstOrNull()?.let{vm.detail(it.item)}
+                }
+            },
+        )
+    }
     Hint(x.english)
     x.targets.forEach{lemma->val w=shelf.byLemma.getValue(lemma)
         TextButton({vm.detail(w.id)}){Text(w.german+" · "+w.meaning.substringBefore(";"))}
